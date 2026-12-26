@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Free to watch — your lists</title>
+<title>Free to watch — your lists &amp; recommendations</title>
 <style>
   :root {
     color-scheme: light dark;
@@ -55,6 +55,8 @@
   .list-arrow { color: var(--series-1); font-size: 0.85rem; white-space: nowrap; }
   .list-stats { color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.4rem; }
   .list-stats strong { color: var(--status-good); }
+  .list-desc { color: var(--text-muted); font-size: 0.82rem; margin-top: 0.25rem; }
+  .section-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin: 0.75rem 0 -0.25rem; font-weight: 700; }
   .empty {
     color: var(--text-muted);
     font-size: 0.9rem;
@@ -89,7 +91,7 @@
 <body>
 <header>
   <h1>Free to watch</h1>
-  <p class="subtitle">{{ lists|length }} list{{ 's' if lists|length != 1 else '' }} tracked · generated {{ generated_at }}</p>
+  <p class="subtitle">{{ page_count }} page{{ 's' if page_count != 1 else '' }} · every page breaks down by genre and age rating · generated {{ generated_at }}</p>
   {% if refresh_workflow_url %}
   <p class="refresh-line">
     <a class="refresh-button" href="{{ refresh_workflow_url }}" target="_blank" rel="noopener">🔄 Refresh all lists</a>
@@ -99,17 +101,21 @@
 </header>
 
 <main>
-  {% for row in lists %}
+  {% for section in sections %}
+  <h2 class="section-title">{{ section.title }}</h2>
+  {% for row in section.pages %}
   <a class="list-card" href="{{ row.output_file }}">
     <div class="list-card-top">
       <div class="list-title">{{ row.title }}</div>
-      <div class="list-arrow">View list →</div>
+      <div class="list-arrow">View →</div>
     </div>
+    {% if row.description %}<div class="list-desc">{{ row.description }}</div>{% endif %}
     <div class="list-stats">
       <strong>{{ row.free_count }}</strong> of {{ row.film_count }} films free somewhere in {{ row.country }}
       {%- if row.unresolved_count %} · {{ row.unresolved_count }} unmatched{% endif %}
     </div>
   </a>
+  {% endfor %}
   {% else %}
   <div class="empty">No lists processed yet — run the script to generate one.</div>
   {% endfor %}

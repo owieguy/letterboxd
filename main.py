@@ -4,12 +4,19 @@ streaming services carry each film at no extra cost (subscription-included,
 free, or ad-supported -- rent/buy is ignored), and renders the result as a
 static HTML page per list, plus a landing page linking to all of them.
 
+If a Letterboxd data export is present (data/letterboxd/ratings.csv, see
+README.md), it also builds three pages from your own ratings: every film
+you've rated, recommendations based on what other users who liked the same
+films liked, and recommendations from the directors you rate highest. Every
+page can be broken down and filtered by genre and age rating (G/PG/PG-13/...).
+
 Usage:
     python main.py                     # process every list configured in .env
     python main.py --refresh           # force re-checking streaming availability
     python main.py --list-url <url>    # process just this one list
     python main.py --list-url <url> --output out.html   # ...to this exact file
     python main.py --country GB        # check a different region
+    python main.py --skip-ratings      # lists only, no ratings/recommendation pages
 
 Re-run this any time to pick up the current state of each list and refresh
 availability. See README.md for one-time setup (TMDB API key) and how to add
@@ -19,21 +26,21 @@ from __future__ import annotations
 
 import argparse
 import sys
-import time
+from pathlib import Path
 
 import certifi
 import requests
 
 from letterboxd_streaming import cache as cache_mod
 from letterboxd_streaming import letterboxd_client, render
+from letterboxd_streaming import ratings as ratings_mod
 from letterboxd_streaming.config import load_config
-from letterboxd_streaming.providers import SERVICE_DEFINITIONS, classify, search_url
-from letterboxd_streaming.tmdb_client import TMDBClient, poster_url
+from letterboxd_streaming.pipeline import Enricher, progress_line
+from letterboxd_streaming.tmdb_client import TMDBClient
 from letterboxd_streaming.util import slugify
 
-# Be polite to both Letterboxd and TMDB -- these are unauthenticated page
-# scrapes / low-volume API calls, not bulk traffic.
-REQUEST_DELAY_SECONDS = 0.15
+LISTS_SECTION = "Lists"
+RATINGS_SECTION = "From your ratings"
 
 
 def parse_args() -> argparse.Namespace:
@@ -44,101 +51,204 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--output-dir", help="Directory for auto-named per-list pages + the landing page (default: output/)")
     parser.add_argument("--refresh", action="store_true", help="Bypass the streaming-availability cache and re-check every film")
     parser.add_argument("--max-age-hours", type=float, help="How long cached availability is considered fresh (default: 24)")
+    parser.add_argument("--export-dir", help="Folder holding your Letterboxd export's ratings.csv / watched.csv (default: data/letterboxd/)")
+    parser.add_argument("--skip-ratings", action="store_true", help="Don't build the ratings / recommendation pages")
     return parser.parse_args()
 
 
-def process_list(list_url: str, config, session: requests.Session, tmdb: TMDBClient, cache: dict) -> dict:
-    """Runs the full fetch/match/classify pipeline for one list. Returns a
-    summary dict; also mutates `cache` in place (saved by the caller)."""
-    print(f"Fetching list: {list_url}")
-    list_title, films = letterboxd_client.fetch_list_films(list_url, session=session)
-    print(f"  -> '{list_title}': {len(films)} films")
-
-    rendered_films = []
-    unresolved = 0
-
+def build_rows(enricher: Enricher, items: list[dict], cache: dict, config) -> list[dict]:
+    """items: kwargs for Enricher.build_row(). Prints progress, and saves the
+    cache even if a lookup fails partway, so a re-run doesn't start over."""
+    rows = []
     try:
-        for i, film in enumerate(films, start=1):
-            print(f"[{i}/{len(films)}] {film.title} ({film.year or '?'})", end=" ", flush=True)
+        for i, item in enumerate(items, start=1):
+            print(f"  [{i}/{len(items)}] {item['title']} ({item.get('year') or '?'})", end=" ", flush=True)
+            row = enricher.build_row(**item)
+            print(progress_line(row))
+            rows.append(row)
+    finally:
+        cache_mod.save(config.cache_path, cache)
+    return rows
 
-            entry = cache_mod.get_film_id_entry(cache, film.slug)
-            if entry is None:
-                tmdb_id = letterboxd_client.resolve_tmdb_id(film.slug, session=session)
-                time.sleep(REQUEST_DELAY_SECONDS)
-                poster_path = None
-                if tmdb_id is not None:
-                    try:
-                        details = tmdb.get_movie(tmdb_id)
-                        poster_path = details.get("poster_path")
-                    except requests.HTTPError:
-                        pass
-                if tmdb_id is not None:
-                    cache_mod.set_film_id_entry(cache, film.slug, tmdb_id, poster_path)
-                    entry = cache_mod.get_film_id_entry(cache, film.slug)
 
-            if entry is None:
-                print("-- no TMDB match, skipping availability check")
-                unresolved += 1
-                services = {key: {"label": label, "available": False, "matched": []} for key, label, _ in SERVICE_DEFINITIONS}
-                rendered_films.append(
-                    {
-                        "title": film.title,
-                        "year": film.year,
-                        "letterboxd_url": film.letterboxd_url,
-                        "poster_url": None,
-                        "services": services,
-                        "any_free": False,
-                    }
-                )
-                continue
+def summarize(rows: list[dict]) -> dict:
+    return {
+        "total_films": len(rows),
+        "free_count": sum(1 for r in rows if r["any_free"]),
+        "unresolved_count": sum(1 for r in rows if not r["resolved"]),
+    }
 
-            tmdb_id = entry["tmdb_id"]
-            results = None if config.force_refresh else cache_mod.get_provider_entry(
-                cache, tmdb_id, config.country, config.provider_max_age_hours
+
+class PageWriter:
+    """Writes pages and records them in the landing page's registry."""
+
+    def __init__(self, config, cache: dict, multi_mode: bool):
+        self.config = config
+        self.cache = cache
+        self.multi_mode = multi_mode
+        self.used_slugs: set[str] = set(cache_mod.get_lists(cache).keys())
+
+    def _unique_slug(self, base_slug: str, source_url: str) -> str:
+        slug, n = base_slug, 2
+        existing = cache_mod.get_lists(self.cache)
+        # Two different sources whose titles slugify the same shouldn't
+        # clobber each other's page.
+        while slug in self.used_slugs and existing.get(slug, {}).get("url") != source_url:
+            slug = f"{base_slug}-{n}"
+            n += 1
+        self.used_slugs.add(slug)
+        return slug
+
+    def write(self, *, title: str, source_url: str, rows: list[dict], section: str,
+              source_label: str, intro: str | None = None, default_sort: str = "list",
+              exact_path: Path | None = None, description: str | None = None) -> Path:
+        stats = summarize(rows)
+        if exact_path is not None:
+            out_path, slug = exact_path, None
+        else:
+            slug = self._unique_slug(slugify(title), source_url)
+            out_path = self.config.output_dir / f"{slug}.html"
+
+        render.render_page(
+            list_title=title,
+            list_url=source_url,
+            source_label=source_label,
+            intro=intro,
+            country=self.config.country,
+            films=rows,
+            unresolved_count=stats["unresolved_count"],
+            output_path=out_path,
+            back_to_index="index.html" if self.multi_mode else None,
+            refresh_workflow_url=self.config.refresh_workflow_url,
+            default_sort=default_sort,
+        )
+
+        if slug is not None:
+            cache_mod.set_list_entry(
+                self.cache,
+                slug,
+                title=title,
+                url=source_url,
+                output_file=out_path.name,
+                film_count=stats["total_films"],
+                free_count=stats["free_count"],
+                unresolved_count=stats["unresolved_count"],
+                country=self.config.country,
+                section=section,
+                description=description,
             )
-            if results is None:
-                try:
-                    results = tmdb.get_watch_providers(tmdb_id)
-                except requests.HTTPError as e:
-                    if e.response is not None and e.response.status_code == 401:
-                        sys.exit(
-                            "\nTMDB rejected the API key (401 Unauthorized). Double-check "
-                            "TMDB_API_KEY in .env -- see README.md for how to get one."
-                        )
-                    raise
-                cache_mod.set_provider_entry(cache, tmdb_id, config.country, results)
-                time.sleep(REQUEST_DELAY_SECONDS)
+            cache_mod.save(self.config.cache_path, self.cache)
 
-            services, _link = classify(results, config.country)
-            for key, svc in services.items():
-                if svc["available"]:
-                    svc["url"] = search_url(key, svc["label"], svc["matched"], film.title)
-            any_free = any(s["available"] for s in services.values())
-            print("-> " + (", ".join(k for k, s in services.items() if s["available"]) or "not free anywhere"))
+        print(f"Done: {stats['free_count']}/{stats['total_films']} films are free somewhere in {self.config.country}.")
+        if stats["unresolved_count"]:
+            print(f"({stats['unresolved_count']} film(s) could not be matched to a TMDB entry.)")
+        print(f"Page written to: {out_path}\n")
+        return out_path
 
-            rendered_films.append(
+
+def resolve_export(enricher: Enricher, films: list[ratings_mod.ExportFilm], label: str, cache: dict, config) -> None:
+    print(f"Matching {len(films)} {label} films to TMDB...")
+    try:
+        for i, f in enumerate(films, start=1):
+            f.slug, f.tmdb_id = enricher.resolve_export_film(f.uri, f.title, f.year)
+            if i % 100 == 0:
+                print(f"  {i}/{len(films)}")
+                cache_mod.save(config.cache_path, cache)
+    finally:
+        cache_mod.save(config.cache_path, cache)
+    missing = sum(1 for f in films if f.tmdb_id is None)
+    if missing:
+        print(f"  ({missing} couldn't be matched)")
+
+
+def build_ratings_pages(config, enricher: Enricher, cache: dict, writer: PageWriter,
+                        rated: list[ratings_mod.ExportFilm], watched: list[ratings_mod.ExportFilm]) -> None:
+    user = config.letterboxd_username
+    profile_url = f"https://letterboxd.com/{user}/"
+
+    # 1. Every film you've rated.
+    print(f"Building your ratings page ({len(rated)} films)")
+    rated_sorted = sorted(rated, key=lambda f: (-(f.rating or 0), f.title.lower()))
+    items = [
+        {
+            "title": f.title,
+            "year": f.year,
+            "letterboxd_url": f"https://letterboxd.com/film/{f.slug}/" if f.slug else f.uri,
+            "tmdb_id": f.tmdb_id,
+            "my_rating": f.rating,
+            "rank": i,
+        }
+        for i, f in enumerate(rated_sorted)
+    ]
+    rows = build_rows(enricher, items, cache, config)
+    mean = sum(f.rating for f in rated) / len(rated)
+    writer.write(
+        title=f"{user}'s ratings",
+        source_url=f"{profile_url}films/ratings/",
+        source_label=f"{user}'s Letterboxd ratings",
+        rows=rows,
+        section=RATINGS_SECTION,
+        default_sort="my-rating",
+        intro=f"Every film you've rated, from your Letterboxd data export. Your average is {mean:.2f}★.",
+        description=f"Every film you've rated · average {mean:.2f}★",
+    )
+
+    exclude = {f.tmdb_id for f in rated + watched if f.tmdb_id is not None}
+
+    def rec_items(recs: list[ratings_mod.Recommendation]) -> list[dict]:
+        out = []
+        for i, rec in enumerate(recs):
+            d = enricher.details(rec.tmdb_id) or {}
+            out.append(
                 {
-                    "title": film.title,
-                    "year": film.year,
-                    "letterboxd_url": film.letterboxd_url,
-                    "poster_url": poster_url(entry.get("poster_path")),
-                    "services": services,
-                    "any_free": any_free,
+                    "title": d.get("title") or f"TMDB #{rec.tmdb_id}",
+                    "year": d.get("year"),
+                    # Letterboxd redirects /tmdb/<id>/ to the film's own page.
+                    "letterboxd_url": f"https://letterboxd.com/tmdb/{rec.tmdb_id}/",
+                    "tmdb_id": rec.tmdb_id,
+                    "reason": rec.reason,
+                    "rank": i,
                 }
             )
-    finally:
-        # Persist whatever was resolved/checked even if a later film's
-        # lookup fails partway through, so a re-run doesn't start from zero.
-        cache_mod.save(config.cache_path, cache)
+        return out
 
-    return {
-        "list_title": list_title,
-        "list_url": list_url,
-        "films": rendered_films,
-        "unresolved_count": unresolved,
-        "total_films": len(rendered_films),
-        "free_count": sum(1 for f in rendered_films if f["any_free"]),
-    }
+    # 2. Other users: TMDB "people who liked X also liked" per rated film.
+    print("Building recommendations based on other users")
+    user_recs = ratings_mod.recommend_from_users(rated, enricher.details, exclude)
+    writer.write(
+        title="Recommended for you — based on other users",
+        source_url=f"{profile_url}#recs-users",
+        source_label=f"{user}'s Letterboxd ratings",
+        rows=build_rows(enricher, rec_items(user_recs), cache, config),
+        section=RATINGS_SECTION,
+        default_sort="recommended",
+        intro=(
+            "Films people who liked the same things as you also liked (TMDB's per-film recommendations). "
+            "Each film you rated votes for its recommendations, weighted by how far your rating is above "
+            f"or below your {mean:.2f}★ average, so films you rated low push their neighbours down. "
+            "Anything you've already watched or rated is left out."
+        ),
+        description="What people who liked your favourites also liked",
+    )
+
+    # 3. Directors you rate highest.
+    print("Building recommendations based on directors")
+    dir_recs, top_directors = ratings_mod.recommend_from_directors(rated, enricher.details, enricher.directed_films, exclude)
+    names = ", ".join(f"{d['name']} ({d['average']:.1f}★, {d['count']})" for d in top_directors[:5])
+    writer.write(
+        title="Recommended for you — based on directors",
+        source_url=f"{profile_url}#recs-directors",
+        source_label=f"{user}'s Letterboxd ratings",
+        rows=build_rows(enricher, rec_items(dir_recs), cache, config),
+        section=RATINGS_SECTION,
+        default_sort="recommended",
+        intro=(
+            "Unseen films from the directors you rate highest (at least two of their films rated, with your "
+            "average shrunk toward your overall average so one great film doesn't dominate). "
+            + (f"Your top directors: {names}." if names else "")
+        ),
+        description="Unseen films from the directors you rate highest" + (f" · {top_directors[0]['name']}, …" if top_directors else ""),
+    )
 
 
 def main() -> None:
@@ -150,6 +260,7 @@ def main() -> None:
         output_dir=args.output_dir,
         provider_max_age_hours=args.max_age_hours,
         force_refresh=args.refresh,
+        export_dir=args.export_dir,
     )
 
     session = requests.Session()
@@ -159,60 +270,43 @@ def main() -> None:
     session.verify = certifi.where()
     tmdb = TMDBClient(config.tmdb_api_key, session=session)
     cache = cache_mod.load(config.cache_path)
+    enricher = Enricher(config, session, tmdb, cache)
 
-    used_slugs: set[str] = set(cache_mod.get_lists(cache).keys())
     multi_mode = config.single_output_path is None
+    writer = PageWriter(config, cache, multi_mode)
+
+    # Your ratings, if there's an export -- used for their own pages and to
+    # show your rating on any list film you've rated.
+    rated, watched = ([], []) if args.skip_ratings else ratings_mod.load_export(config.export_dir)
+    if rated:
+        resolve_export(enricher, rated, "rated", cache, config)
+        resolve_export(enricher, watched, "watched", cache, config)
+    elif not args.skip_ratings:
+        print(f"No Letterboxd ratings export found in {config.export_dir} -- skipping ratings pages (see README.md).\n")
+    my_rating_by_tmdb = {f.tmdb_id: f.rating for f in rated if f.tmdb_id is not None}
 
     for list_url in config.list_urls:
-        summary = process_list(list_url, config, session, tmdb, cache)
-
-        if config.single_output_path is not None:
-            out_path = config.single_output_path
-            slug = None
-        else:
-            base_slug = slugify(summary["list_title"])
-            slug = base_slug
-            n = 2
-            # Two different lists whose titles slugify the same shouldn't
-            # clobber each other's page.
-            existing = cache_mod.get_lists(cache)
-            while slug in used_slugs and existing.get(slug, {}).get("url") != list_url:
-                slug = f"{base_slug}-{n}"
-                n += 1
-            used_slugs.add(slug)
-            out_path = config.output_dir / f"{slug}.html"
-
-        render.render_page(
-            list_title=summary["list_title"],
-            list_url=list_url,
-            country=config.country,
-            films=summary["films"],
-            unresolved_count=summary["unresolved_count"],
-            output_path=out_path,
-            back_to_index="index.html" if multi_mode else None,
-            refresh_workflow_url=config.refresh_workflow_url,
+        print(f"Fetching list: {list_url}")
+        list_title, films = letterboxd_client.fetch_list_films(list_url, session=session)
+        print(f"  -> '{list_title}': {len(films)} films")
+        items = [
+            {"title": f.title, "year": f.year, "letterboxd_url": f.letterboxd_url, "slug": f.slug, "rank": i}
+            for i, f in enumerate(films)
+        ]
+        rows = build_rows(enricher, items, cache, config)
+        for row in rows:
+            row["my_rating"] = my_rating_by_tmdb.get(row["tmdb_id"])
+        writer.write(
+            title=list_title,
+            source_url=list_url,
+            source_label="this Letterboxd list",
+            rows=rows,
+            section=LISTS_SECTION,
+            exact_path=config.single_output_path,
         )
 
-        if slug is not None:
-            cache_mod.set_list_entry(
-                cache,
-                slug,
-                title=summary["list_title"],
-                url=list_url,
-                output_file=out_path.name,
-                film_count=summary["total_films"],
-                free_count=summary["free_count"],
-                unresolved_count=summary["unresolved_count"],
-                country=config.country,
-            )
-            cache_mod.save(config.cache_path, cache)
-
-        print()
-        print(f"Done: {summary['free_count']}/{summary['total_films']} films are free somewhere in {config.country}.")
-        if summary["unresolved_count"]:
-            print(f"({summary['unresolved_count']} film(s) could not be matched to a TMDB entry.)")
-        print(f"Page written to: {out_path}")
-        print()
+    if rated and multi_mode and not args.list_url:
+        build_ratings_pages(config, enricher, cache, writer, rated, watched)
 
     if multi_mode:
         index_path = config.output_dir / "index.html"
@@ -221,6 +315,7 @@ def main() -> None:
             country=config.country,
             output_path=index_path,
             refresh_workflow_url=config.refresh_workflow_url,
+            section_order=[RATINGS_SECTION, LISTS_SECTION],
         )
         print(f"Landing page written to: {index_path}")
 

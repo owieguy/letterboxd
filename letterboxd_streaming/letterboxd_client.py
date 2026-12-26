@@ -114,17 +114,35 @@ def fetch_list_films(list_url: str, session: requests.Session | None = None) -> 
     return list_title or list_url, films
 
 
+def _tmdb_id_from_film_page(html: str) -> int | None:
+    soup = BeautifulSoup(html, "html.parser")
+    link = soup.select_one('a[data-track-action="TMDB"]')
+    if link is None or not link.get("href"):
+        return None
+    match = re.search(r"themoviedb\.org/movie/(\d+)", link["href"])
+    return int(match.group(1)) if match else None
+
+
 def resolve_tmdb_id(slug: str, session: requests.Session | None = None) -> int | None:
     """Scrapes a film's Letterboxd page for its linked TMDB id. Returns
     None if no TMDB link is present (rare, e.g. very obscure titles)."""
     session = session or requests.Session()
-    url = f"https://letterboxd.com/film/{slug}/"
-    resp = _get(url, session)
-    soup = BeautifulSoup(resp.text, "html.parser")
+    resp = _get(f"https://letterboxd.com/film/{slug}/", session)
+    return _tmdb_id_from_film_page(resp.text)
 
-    link = soup.select_one('a[data-track-action="TMDB"]')
-    if link is None or not link.get("href"):
-        return None
 
-    match = re.search(r"themoviedb\.org/movie/(\d+)", link["href"])
-    return int(match.group(1)) if match else None
+_FILM_SLUG_RE = re.compile(r"letterboxd\.com/(?:[^/]+/)?film/(?P<slug>[^/]+)/?")
+
+
+def resolve_film_uri(uri: str, session: requests.Session | None = None) -> tuple[str | None, int | None]:
+    """Follows a film link from a Letterboxd data export (a boxd.it short
+    link, or a full letterboxd.com/film/... URL) to the film page. Returns
+    (slug, tmdb_id); either may be None if it can't be determined."""
+    session = session or requests.Session()
+    match = _FILM_SLUG_RE.search(uri)
+    if match:
+        slug = match.group("slug")
+        return slug, resolve_tmdb_id(slug, session)
+    resp = _get(uri, session)
+    match = _FILM_SLUG_RE.search(resp.url)
+    return (match.group("slug") if match else None), _tmdb_id_from_film_page(resp.text)

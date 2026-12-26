@@ -15,11 +15,59 @@ from .providers import SERVICE_DEFINITIONS
 TEMPLATE_DIR = Path(__file__).resolve().parent.parent / "templates"
 
 
+# Display order for age ratings; anything unlisted (other countries'
+# systems) sorts after these, alphabetically, with "NR" (unrated) last.
+CERT_ORDER = ["G", "PG", "PG-13", "R", "NC-17"]
+
+
+def _cert_sort_key(cert: str) -> tuple:
+    if cert in CERT_ORDER:
+        return (0, CERT_ORDER.index(cert), "")
+    if cert == "NR":
+        return (2, 0, "")
+    return (1, 0, cert)
+
+
+def _breakdown(films: list[dict[str, Any]], values_of, order_key=None) -> list[dict[str, Any]]:
+    """Count (and, where you rated them, average your rating) per value --
+    e.g. per genre or per age rating -- for the breakdown bar charts."""
+    counts: Counter = Counter()
+    rating_sums: Counter = Counter()
+    rating_counts: Counter = Counter()
+    free_counts: Counter = Counter()
+    for f in films:
+        for v in values_of(f):
+            counts[v] += 1
+            if f["any_free"]:
+                free_counts[v] += 1
+            if f.get("my_rating") is not None:
+                rating_sums[v] += f["my_rating"]
+                rating_counts[v] += 1
+    keys = sorted(counts, key=order_key) if order_key else [k for k, _ in counts.most_common()]
+    peak = max(counts.values(), default=0)
+    total = len(films)
+    return [
+        {
+            "value": k,
+            "count": counts[k],
+            "free": free_counts[k],
+            "avg_rating": round(rating_sums[k] / rating_counts[k], 2) if rating_counts[k] else None,
+            "rated": rating_counts[k],
+            "pct_of_max": round(100 * counts[k] / peak) if peak else 0,
+            "pct_of_total": round(100 * counts[k] / total) if total else 0,
+        }
+        for k in keys
+    ]
+
+
 def render_page(
     *,
     list_title: str,
     list_url: str,
     country: str,
+    source_label: str = "this Letterboxd list",
+    intro: str | None = None,
+    default_sort: str = "title",
     films: list[dict[str, Any]],
     unresolved_count: int,
     output_path: Path,
@@ -69,9 +117,21 @@ def render_page(
         row["pct_of_max"] = round(100 * row["count"] / max_service_count) if max_service_count else 0
         row["pct_of_total"] = round(100 * row["count"] / total_films) if total_films else 0
 
+    genre_breakdown = _breakdown(films, lambda f: f.get("genres") or ["Unknown"])
+    cert_breakdown = _breakdown(films, lambda f: [f.get("certification") or "NR"], order_key=_cert_sort_key)
+    has_my_ratings = any(f.get("my_rating") is not None for f in films)
+    has_reasons = any(f.get("reason") for f in films)
+
     html = template.render(
         list_title=list_title,
         list_url=list_url,
+        source_label=source_label,
+        intro=intro,
+        default_sort=default_sort,
+        genre_breakdown=genre_breakdown,
+        cert_breakdown=cert_breakdown,
+        has_my_ratings=has_my_ratings,
+        has_reasons=has_reasons,
         country=country,
         films=films,
         service_labels=service_labels,
@@ -89,15 +149,26 @@ def render_page(
 
 
 def render_landing(*, lists: dict[str, dict], country: str, output_path: Path,
-                    refresh_workflow_url: str | None = None) -> None:
-    """Renders the hub page linking out to every list's own generated page."""
+                    refresh_workflow_url: str | None = None,
+                    section_order: list[str] | None = None) -> None:
+    """Renders the hub page linking out to every generated page, grouped
+    into sections (your ratings pages first, then the lists)."""
     env = Environment(loader=FileSystemLoader(str(TEMPLATE_DIR)), autoescape=True)
     template = env.get_template("landing.html.jinja")
 
-    rows = sorted(lists.values(), key=lambda row: row["title"].lower())
+    order = section_order or []
+    grouped: dict[str, list[dict]] = {}
+    for row in lists.values():
+        # Entries written before sections existed are plain lists.
+        grouped.setdefault(row.get("section") or "Lists", []).append(row)
+    sections = [
+        {"title": name, "pages": sorted(grouped[name], key=lambda r: r["title"].lower())}
+        for name in sorted(grouped, key=lambda n: (order.index(n) if n in order else len(order), n))
+    ]
 
     html = template.render(
-        lists=rows,
+        sections=sections,
+        page_count=len(lists),
         country=country,
         generated_at=datetime.now().astimezone().strftime("%Y-%m-%d %H:%M %Z"),
         refresh_workflow_url=refresh_workflow_url,

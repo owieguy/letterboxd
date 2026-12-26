@@ -23,6 +23,16 @@ jobs:
         with:
           python-version: "3.12"
 
+      # Keeps resolved TMDB ids, film details and director filmographies
+      # between weekly runs, so each run only looks up what's new. (Streaming
+      # availability still re-checks every run -- it's cached for 24h only.)
+      - name: Restore lookup cache
+        uses: actions/cache@v4
+        with:
+          path: cache
+          key: lookup-cache-${{ github.run_id }}
+          restore-keys: lookup-cache-
+
       - name: Install dependencies
         run: pip install -r requirements.txt
 

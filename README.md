@@ -12,6 +12,20 @@ specifically per film, not just the umbrella)
 Re-run it any time to pick up new additions/removals from each list and
 refreshed streaming availability.
 
+It also builds three pages from **your own Letterboxd ratings** (see
+[Your ratings & recommendations](#your-ratings--recommendations)):
+
+- **Your ratings**: every film you've rated, with your stars.
+- **Recommended, based on other users**: what people who liked the same
+  films as you also liked.
+- **Recommended, based on directors**: unseen films from the directors you
+  rate highest.
+
+Every page, lists included, has a **genre** and **age rating** (G / PG /
+PG-13 / R / NC-17 / NR) breakdown chart plus matching filters. Click a bar
+to filter to it. Pages built while your ratings are loaded also show your
+rating on any film you've rated, and can filter by it.
+
 **Live at https://owieguy.github.io/letterboxd/** — a GitHub Actions
 workflow (`.github/workflows/update.yml`) re-runs the script and redeploys
 weekly, the same pattern used by [Fantasy Thing](#hosting-on-github-pages-auto-updating-weekly).
@@ -55,6 +69,7 @@ python main.py --refresh                 # bypass the cache, re-check every film
 python main.py --list-url <url>          # process just this one list instead of everything in .env
 python main.py --list-url <url> --output somewhere.html   # ...and write it to an exact path
 python main.py --country GB              # check a different region
+python main.py --skip-ratings            # lists only, no ratings/recommendation pages
 ```
 
 ## Hosting on GitHub Pages (auto-updating weekly)
@@ -134,6 +149,36 @@ adds it to the landing page (it's remembered across runs); only pairing
 `--list-url` with `--output` writes to that exact path and skips the landing
 page, for a fully standalone one-off file.
 
+## Your ratings & recommendations
+
+Letterboxd has no API, and profile pages (`/owieguy/films/...`) refuse
+scripted requests, so your ratings come from Letterboxd's own **data export**:
+
+1. Go to https://letterboxd.com/settings/data/ → **Export your data**.
+2. Unzip it and copy `ratings.csv` (required) and `watched.csv` (optional,
+   so films you've watched but never rated aren't recommended back to you)
+   into `data/letterboxd/`.
+3. Run `python main.py`. For the live site, commit those two files and push.
+   The weekly workflow uses them, so re-export and commit whenever you want
+   your new ratings picked up.
+
+Without an export the script just skips these pages. `--skip-ratings` skips
+them on purpose, and `--export-dir <folder>` reads the CSVs from somewhere else.
+
+How the recommenders work (`letterboxd_streaming/ratings.py`):
+
+- **Based on other users**: TMDB's per-film recommendations are built
+  from what users who liked that film also liked. Every film you rated
+  votes for its recommendations, weighted by how far your rating is above
+  or below your own average, so a 5★ pulls its neighbours up and a 1½★
+  pushes them down. The top candidates are then re-ranked by how
+  well-reviewed they are (franchise filler sinks), and anything you've
+  rated or watched is dropped. Each card says which of your films it came from.
+- **Based on directors**: your average rating per director, over
+  directors with at least 2 films rated, shrunk toward your overall
+  average so one lucky film doesn't top the chart. The top 15 directors
+  contribute up to 6 unseen, released films each, best-reviewed first.
+
 ## How it works
 
 - **The list**: Letterboxd has no public API, so the list page (and, for
@@ -154,6 +199,9 @@ page, for a fully standalone one-off file.
   every list the script has ever generated a page for — shared across all
   lists, so a film that appears in more than one list is only looked up
   once, and re-runs are fast and don't hammer either site.
+- **Genre / age rating / director**: from TMDB's movie details
+  (`release_dates` for the US certification, preferring the theatrical
+  release). Cached for 30 days. A film with no certification shows as NR.
 - **Output**: one self-contained HTML page per list — poster grid, a badge
   per service, and a client-side search/filter/sort (no server required) —
   plus `output/index.html` linking to all of them.

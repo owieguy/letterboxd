@@ -6,3 +6,6 @@ __pycache__/
 *.pyc
 .venv/
 .cache/
+
+# Raw Letterboxd export folders (only data/letterboxd/*.csv is used)
+letterboxd-*-utc/

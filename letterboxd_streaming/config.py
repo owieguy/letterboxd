@@ -21,6 +21,11 @@ DEFAULT_LIST_URLS = [
     "https://boxd.it/8HjM",  # Letterboxd's Top 500 Films
 ]
 DEFAULT_COUNTRY = "US"
+# Whose ratings drive the "your ratings" + recommendation pages. Only used
+# for links back to the profile -- the ratings themselves come from the
+# Letterboxd data export in DEFAULT_EXPORT_DIR (Letterboxd has no API, and
+# profile pages refuse scripted requests).
+DEFAULT_LETTERBOXD_USERNAME = "owieguy"
 # GitHub Actions' own "Run workflow" page for the update workflow -- linked
 # from a "Refresh data" button on generated pages so a viewer can trigger an
 # on-demand re-check without waiting for the weekly schedule. There's no
@@ -32,6 +37,7 @@ DEFAULT_REFRESH_WORKFLOW_URL = "https://github.com/owieguy/letterboxd/actions/wo
 DEFAULT_OUTPUT_DIR = PROJECT_ROOT / "output"
 DEFAULT_CACHE_PATH = PROJECT_ROOT / "cache" / "data.json"
 DEFAULT_PROVIDER_MAX_AGE_HOURS = 24
+DEFAULT_EXPORT_DIR = PROJECT_ROOT / "data" / "letterboxd"
 
 
 @dataclass
@@ -48,6 +54,8 @@ class Config:
     provider_max_age_hours: float
     force_refresh: bool
     refresh_workflow_url: str | None
+    letterboxd_username: str
+    export_dir: Path
 
 
 def _parse_list_urls(raw: str) -> list[str]:
@@ -64,6 +72,7 @@ def load_config(
     cache_path: str | None = None,
     provider_max_age_hours: float | None = None,
     force_refresh: bool = False,
+    export_dir: str | None = None,
 ) -> Config:
     load_dotenv(PROJECT_ROOT / ".env")
 
@@ -103,4 +112,6 @@ def load_config(
             if "REFRESH_WORKFLOW_URL" in os.environ
             else DEFAULT_REFRESH_WORKFLOW_URL
         ),
+        letterboxd_username=os.environ.get("LETTERBOXD_USERNAME", "").strip() or DEFAULT_LETTERBOXD_USERNAME,
+        export_dir=Path(export_dir or os.environ.get("LETTERBOXD_EXPORT_DIR") or DEFAULT_EXPORT_DIR),
     )
