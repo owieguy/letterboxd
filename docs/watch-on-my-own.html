@@ -267,6 +267,73 @@
   .back-link a { color: var(--text-muted); text-decoration: none; }
   .back-link a:hover { color: var(--series-1); text-decoration: underline; }
 
+  .intro { color: var(--text-secondary); font-size: 0.88rem; margin: 0.6rem 0 0; max-width: 75ch; line-height: 1.45; }
+
+  /* ---- breakdowns: genre + age rating ---- */
+  .breakdowns {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0.75rem 1.5rem 0;
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 1.25rem;
+    align-items: start;
+  }
+  @media (max-width: 760px) { .breakdowns { grid-template-columns: 1fr; } }
+  .breakdowns .bar-row { grid-template-columns: 110px 1fr 34px; cursor: pointer; border-radius: 6px; }
+  .breakdowns .bar-row:hover { background: var(--chip-bg); }
+  .breakdowns .bar-row.selected .bar-label { color: var(--text-primary); font-weight: 700; }
+  .breakdowns .bar-row.dimmed .bar-fill { opacity: 0.35; }
+  .breakdowns .bar-row:focus-visible { outline: 2px solid var(--series-1); outline-offset: 1px; }
+  .bar-free {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    background: var(--status-good);
+    border-radius: 0 4px 4px 0;
+    min-width: 0;
+    pointer-events: none;
+  }
+  .legend { display: flex; gap: 0.9rem; font-size: 0.7rem; color: var(--text-muted); margin: -0.4rem 0 0.7rem; }
+  .legend span::before {
+    content: "";
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    margin-right: 0.3rem;
+    vertical-align: -1px;
+    background: var(--swatch);
+  }
+  .bar-row .bar-avg { color: var(--text-muted); font-size: 0.68rem; margin-left: 0.25rem; }
+  #genre-filter, #cert-filter, #stars-filter {
+    padding: 0.5rem 0.8rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-primary);
+    font-size: 0.95rem;
+  }
+  .clear-filters { background: none; border: none; color: var(--series-1); font-size: 0.85rem; cursor: pointer; padding: 0.3rem; }
+
+  /* ---- card extras ---- */
+  .film-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; color: var(--text-muted); font-size: 0.72rem; line-height: 1.3; }
+  .cert {
+    display: inline-block;
+    border: 1px solid var(--baseline);
+    border-radius: 4px;
+    padding: 0 0.3rem;
+    font-size: 0.66rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    letter-spacing: 0.02em;
+  }
+  .my-rating { font-size: 0.8rem; color: var(--text-secondary); }
+  .my-rating .stars { color: #e0a100; letter-spacing: 0.04em; }
+  .reason { font-size: 0.72rem; color: var(--text-secondary); line-height: 1.35; }
+  .director { font-size: 0.72rem; color: var(--text-muted); }
+
   .refresh-line { margin: 0.6rem 0 0; font-size: 0.82rem; color: var(--text-muted); }
   .refresh-button {
     display: inline-flex;
@@ -291,11 +358,12 @@
 <header>
   <h1>Watch On My Own — what's free right now</h1>
   <p class="subtitle">
-    Checking 29 films from
+    Checking 31 films from
     <a href="https://boxd.it/Skwgs" target="_blank" rel="noopener">this Letterboxd list</a>
     against 9 streaming services in US.
-    Generated 2026-12-22 15:29 UTC.
+    Generated 2026-12-26 09:19 EST.
   </p>
+  
   
   <p class="refresh-line">
     <a class="refresh-button" href="https://github.com/owieguy/letterboxd/actions/workflows/update.yml" target="_blank" rel="noopener">🔄 Refresh this data</a>
@@ -307,7 +375,7 @@
 <section class="summary">
   <div class="stat-panel">
     <div>
-      <div class="hero-figure">19<span style="font-size:1.6rem;color:var(--text-muted);">/29</span></div>
+      <div class="hero-figure">21<span style="font-size:1.6rem;color:var(--text-muted);">/31</span></div>
       <div class="hero-label">films are free somewhere in US right now</div>
     </div>
     <div class="stat-tiles">
@@ -325,25 +393,36 @@
 
   <div class="chart-panel">
     <p class="chart-title">Free films by service</p>
-    <p class="chart-subtitle">Out of 29 films on the list · subscription, free, or ad-supported only · "Free (ads)" = Pluto TV, Tubi, etc.</p>
+    <p class="chart-subtitle">Out of 31 films on the list · subscription, free, or ad-supported only · "Free (ads)" = Pluto TV, Tubi, etc.</p>
     
     <div class="bar-row" data-count="6">
       <div class="bar-label">Paramount+</div>
       <div class="bar-track">
         <div class="bar-fill" style="width: 100%;"></div>
         <div class="bar-tooltip">
-          6 of 29 films (21%) — Paramount+ Amazon Channel: 5 · Paramount Plus Premium: 5 · Paramount+ Roku Premium Channel: 4 · Paramount Plus Essential: 4
+          6 of 31 films (19%) — Paramount+ Amazon Channel: 5 · Paramount Plus Premium: 5 · Paramount+ Roku Premium Channel: 4 · Paramount Plus Essential: 4
         </div>
       </div>
       <div class="bar-value">6</div>
     </div>
     
-    <div class="bar-row" data-count="4">
+    <div class="bar-row" data-count="5">
       <div class="bar-label">Apple TV+</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 83%;"></div>
+        <div class="bar-tooltip">
+          5 of 31 films (16%) — AMC Plus Apple TV channel: 3 · Apple TV: 2 · Apple TV Amazon Channel: 2 · Starz Apple TV channel: 1
+        </div>
+      </div>
+      <div class="bar-value">5</div>
+    </div>
+    
+    <div class="bar-row" data-count="4">
+      <div class="bar-label">HBO / Max</div>
       <div class="bar-track">
         <div class="bar-fill" style="width: 67%;"></div>
         <div class="bar-tooltip">
-          4 of 29 films (14%) — Apple TV: 2 · Apple TV Amazon Channel: 2 · AMC Plus Apple TV channel: 2 · Starz Apple TV channel: 1
+          4 of 31 films (13%) — HBO Max: 4 · HBO Max Amazon Channel: 4
         </div>
       </div>
       <div class="bar-value">4</div>
@@ -354,7 +433,7 @@
       <div class="bar-track">
         <div class="bar-fill" style="width: 50%;"></div>
         <div class="bar-tooltip">
-          3 of 29 films (10%) — Netflix: 3 · Netflix Standard with Ads: 3
+          3 of 31 films (10%) — Netflix: 3 · Netflix Standard with Ads: 3
         </div>
       </div>
       <div class="bar-value">3</div>
@@ -365,18 +444,7 @@
       <div class="bar-track">
         <div class="bar-fill" style="width: 50%;"></div>
         <div class="bar-tooltip">
-          3 of 29 films (10%) — Amazon Prime Video: 3 · Amazon Prime Video with Ads: 3 · Amazon Prime Video Free with Ads: 2
-        </div>
-      </div>
-      <div class="bar-value">3</div>
-    </div>
-    
-    <div class="bar-row" data-count="3">
-      <div class="bar-label">HBO / Max</div>
-      <div class="bar-track">
-        <div class="bar-fill" style="width: 50%;"></div>
-        <div class="bar-tooltip">
-          3 of 29 films (10%) — HBO Max Amazon Channel: 3 · HBO Max: 2
+          3 of 31 films (10%) — Amazon Prime Video: 3 · Amazon Prime Video with Ads: 3 · Amazon Prime Video Free with Ads: 2
         </div>
       </div>
       <div class="bar-value">3</div>
@@ -387,7 +455,7 @@
       <div class="bar-track">
         <div class="bar-fill" style="width: 33%;"></div>
         <div class="bar-tooltip">
-          2 of 29 films (7%)
+          2 of 31 films (6%)
         </div>
       </div>
       <div class="bar-value">2</div>
@@ -398,7 +466,7 @@
       <div class="bar-track">
         <div class="bar-fill" style="width: 33%;"></div>
         <div class="bar-tooltip">
-          2 of 29 films (7%) — Tubi TV: 1 · Pluto TV: 1
+          2 of 31 films (6%) — Tubi TV: 1 · Pluto TV: 1
         </div>
       </div>
       <div class="bar-value">2</div>
@@ -409,7 +477,7 @@
       <div class="bar-track">
         <div class="bar-fill" style="width: 0%;"></div>
         <div class="bar-tooltip">
-          0 of 29 films (0%)
+          0 of 31 films (0%)
         </div>
       </div>
       <div class="bar-value">0</div>
@@ -420,7 +488,7 @@
       <div class="bar-track">
         <div class="bar-fill" style="width: 0%;"></div>
         <div class="bar-tooltip">
-          0 of 29 films (0%)
+          0 of 31 films (0%)
         </div>
       </div>
       <div class="bar-value">0</div>
@@ -436,15 +504,23 @@
             Paramount+<br><span style="color:var(--text-muted); font-size:0.7rem;">Paramount+ Amazon Channel (5), Paramount Plus Premium (5), Paramount+ Roku Premium Channel (4), Paramount Plus Essential (4)</span>
           </td>
           <td class="num">6</td>
-          <td class="num">21%</td>
+          <td class="num">19%</td>
         </tr>
         
         <tr>
           <td>
-            Apple TV+<br><span style="color:var(--text-muted); font-size:0.7rem;">Apple TV (2), Apple TV Amazon Channel (2), AMC Plus Apple TV channel (2), Starz Apple TV channel (1)</span>
+            Apple TV+<br><span style="color:var(--text-muted); font-size:0.7rem;">AMC Plus Apple TV channel (3), Apple TV (2), Apple TV Amazon Channel (2), Starz Apple TV channel (1)</span>
+          </td>
+          <td class="num">5</td>
+          <td class="num">16%</td>
+        </tr>
+        
+        <tr>
+          <td>
+            HBO / Max<br><span style="color:var(--text-muted); font-size:0.7rem;">HBO Max (4), HBO Max Amazon Channel (4)</span>
           </td>
           <td class="num">4</td>
-          <td class="num">14%</td>
+          <td class="num">13%</td>
         </tr>
         
         <tr>
@@ -465,18 +541,10 @@
         
         <tr>
           <td>
-            HBO / Max<br><span style="color:var(--text-muted); font-size:0.7rem;">HBO Max Amazon Channel (3), HBO Max (2)</span>
-          </td>
-          <td class="num">3</td>
-          <td class="num">10%</td>
-        </tr>
-        
-        <tr>
-          <td>
             Hulu
           </td>
           <td class="num">2</td>
-          <td class="num">7%</td>
+          <td class="num">6%</td>
         </tr>
         
         <tr>
@@ -484,7 +552,7 @@
             Free (ads)<br><span style="color:var(--text-muted); font-size:0.7rem;">Tubi TV (1), Pluto TV (1)</span>
           </td>
           <td class="num">2</td>
-          <td class="num">7%</td>
+          <td class="num">6%</td>
         </tr>
         
         <tr>
@@ -508,15 +576,330 @@
   </div>
 </section>
 
+<section class="breakdowns" aria-label="Breakdown by genre and age rating">
+  
+  <div class="chart-panel">
+    <p class="chart-title">By genre</p>
+    <p class="chart-subtitle">A film counts once per genre it&#39;s tagged with · click a bar to filter</p>
+    <div class="legend"><span style="--swatch: var(--status-good)">Free to stream</span><span style="--swatch: var(--series-1)">Not free</span></div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="19"
+         data-filter="genre" data-value="Drama">
+      <div class="bar-label">Drama</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 100%;"></div>
+        <div class="bar-free" style="width: 68.4%;"></div>
+        <div class="bar-tooltip">
+          19 films (61%) · 13 free to stream
+        </div>
+      </div>
+      <div class="bar-value">19</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="10"
+         data-filter="genre" data-value="Thriller">
+      <div class="bar-label">Thriller</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 53%;"></div>
+        <div class="bar-free" style="width: 42.4%;"></div>
+        <div class="bar-tooltip">
+          10 films (32%) · 8 free to stream
+        </div>
+      </div>
+      <div class="bar-value">10</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="9"
+         data-filter="genre" data-value="Action">
+      <div class="bar-label">Action</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 47%;"></div>
+        <div class="bar-free" style="width: 31.3%;"></div>
+        <div class="bar-tooltip">
+          9 films (29%) · 6 free to stream
+        </div>
+      </div>
+      <div class="bar-value">9</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="7"
+         data-filter="genre" data-value="Science Fiction">
+      <div class="bar-label">Science Fiction</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 37%;"></div>
+        <div class="bar-free" style="width: 15.9%;"></div>
+        <div class="bar-tooltip">
+          7 films (23%) · 3 free to stream
+        </div>
+      </div>
+      <div class="bar-value">7</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="6"
+         data-filter="genre" data-value="Crime">
+      <div class="bar-label">Crime</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 32%;"></div>
+        <div class="bar-free" style="width: 32.0%;"></div>
+        <div class="bar-tooltip">
+          6 films (19%) · 6 free to stream
+        </div>
+      </div>
+      <div class="bar-value">6</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="6"
+         data-filter="genre" data-value="Comedy">
+      <div class="bar-label">Comedy</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 32%;"></div>
+        <div class="bar-free" style="width: 26.7%;"></div>
+        <div class="bar-tooltip">
+          6 films (19%) · 5 free to stream
+        </div>
+      </div>
+      <div class="bar-value">6</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="5"
+         data-filter="genre" data-value="Mystery">
+      <div class="bar-label">Mystery</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 26%;"></div>
+        <div class="bar-free" style="width: 20.8%;"></div>
+        <div class="bar-tooltip">
+          5 films (16%) · 4 free to stream
+        </div>
+      </div>
+      <div class="bar-value">5</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="5"
+         data-filter="genre" data-value="Adventure">
+      <div class="bar-label">Adventure</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 26%;"></div>
+        <div class="bar-free" style="width: 10.4%;"></div>
+        <div class="bar-tooltip">
+          5 films (16%) · 2 free to stream
+        </div>
+      </div>
+      <div class="bar-value">5</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="4"
+         data-filter="genre" data-value="History">
+      <div class="bar-label">History</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 21%;"></div>
+        <div class="bar-free" style="width: 15.8%;"></div>
+        <div class="bar-tooltip">
+          4 films (13%) · 3 free to stream
+        </div>
+      </div>
+      <div class="bar-value">4</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="1"
+         data-filter="genre" data-value="War">
+      <div class="bar-label">War</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 5%;"></div>
+        <div class="bar-free" style="width: 0.0%;"></div>
+        <div class="bar-tooltip">
+          1 film (3%) · 0 free to stream
+        </div>
+      </div>
+      <div class="bar-value">1</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="1"
+         data-filter="genre" data-value="Documentary">
+      <div class="bar-label">Documentary</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 5%;"></div>
+        <div class="bar-free" style="width: 0.0%;"></div>
+        <div class="bar-tooltip">
+          1 film (3%) · 0 free to stream
+        </div>
+      </div>
+      <div class="bar-value">1</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="1"
+         data-filter="genre" data-value="Horror">
+      <div class="bar-label">Horror</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 5%;"></div>
+        <div class="bar-free" style="width: 5.0%;"></div>
+        <div class="bar-tooltip">
+          1 film (3%) · 1 free to stream
+        </div>
+      </div>
+      <div class="bar-value">1</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="1"
+         data-filter="genre" data-value="Fantasy">
+      <div class="bar-label">Fantasy</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 5%;"></div>
+        <div class="bar-free" style="width: 5.0%;"></div>
+        <div class="bar-tooltip">
+          1 film (3%) · 1 free to stream
+        </div>
+      </div>
+      <div class="bar-value">1</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="1"
+         data-filter="genre" data-value="Western">
+      <div class="bar-label">Western</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 5%;"></div>
+        <div class="bar-free" style="width: 5.0%;"></div>
+        <div class="bar-tooltip">
+          1 film (3%) · 1 free to stream
+        </div>
+      </div>
+      <div class="bar-value">1</div>
+    </div>
+    
+    <button class="table-toggle bd-toggle" aria-expanded="false" data-table="genre-table">View as table ▾</button>
+    <table class="chart-table" id="genre-table">
+      <thead><tr><th>Genre</th><th class="num">Films</th><th class="num">Free</th></tr></thead>
+      <tbody>
+        
+        <tr><td>Drama</td><td class="num">19</td><td class="num">13</td></tr>
+        
+        <tr><td>Thriller</td><td class="num">10</td><td class="num">8</td></tr>
+        
+        <tr><td>Action</td><td class="num">9</td><td class="num">6</td></tr>
+        
+        <tr><td>Science Fiction</td><td class="num">7</td><td class="num">3</td></tr>
+        
+        <tr><td>Crime</td><td class="num">6</td><td class="num">6</td></tr>
+        
+        <tr><td>Comedy</td><td class="num">6</td><td class="num">5</td></tr>
+        
+        <tr><td>Mystery</td><td class="num">5</td><td class="num">4</td></tr>
+        
+        <tr><td>Adventure</td><td class="num">5</td><td class="num">2</td></tr>
+        
+        <tr><td>History</td><td class="num">4</td><td class="num">3</td></tr>
+        
+        <tr><td>War</td><td class="num">1</td><td class="num">0</td></tr>
+        
+        <tr><td>Documentary</td><td class="num">1</td><td class="num">0</td></tr>
+        
+        <tr><td>Horror</td><td class="num">1</td><td class="num">1</td></tr>
+        
+        <tr><td>Fantasy</td><td class="num">1</td><td class="num">1</td></tr>
+        
+        <tr><td>Western</td><td class="num">1</td><td class="num">1</td></tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+  <div class="chart-panel">
+    <p class="chart-title">By age rating</p>
+    <p class="chart-subtitle">US MPAA certification (G / PG / PG-13 / R / NC-17) · NR = not rated · click to filter</p>
+    <div class="legend"><span style="--swatch: var(--status-good)">Free to stream</span><span style="--swatch: var(--series-1)">Not free</span></div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="1"
+         data-filter="cert" data-value="G">
+      <div class="bar-label">G</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 4%;"></div>
+        <div class="bar-free" style="width: 4.0%;"></div>
+        <div class="bar-tooltip">
+          1 film (3%) · 1 free to stream
+        </div>
+      </div>
+      <div class="bar-value">1</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="1"
+         data-filter="cert" data-value="PG">
+      <div class="bar-label">PG</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 4%;"></div>
+        <div class="bar-free" style="width: 0.0%;"></div>
+        <div class="bar-tooltip">
+          1 film (3%) · 0 free to stream
+        </div>
+      </div>
+      <div class="bar-value">1</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="5"
+         data-filter="cert" data-value="PG-13">
+      <div class="bar-label">PG-13</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 21%;"></div>
+        <div class="bar-free" style="width: 12.6%;"></div>
+        <div class="bar-tooltip">
+          5 films (16%) · 3 free to stream
+        </div>
+      </div>
+      <div class="bar-value">5</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="24"
+         data-filter="cert" data-value="R">
+      <div class="bar-label">R</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 100%;"></div>
+        <div class="bar-free" style="width: 70.8%;"></div>
+        <div class="bar-tooltip">
+          24 films (77%) · 17 free to stream
+        </div>
+      </div>
+      <div class="bar-value">24</div>
+    </div>
+    
+    <button class="table-toggle bd-toggle" aria-expanded="false" data-table="cert-table">View as table ▾</button>
+    <table class="chart-table" id="cert-table">
+      <thead><tr><th>Rating</th><th class="num">Films</th><th class="num">Free</th></tr></thead>
+      <tbody>
+        
+        <tr><td>G</td><td class="num">1</td><td class="num">1</td></tr>
+        
+        <tr><td>PG</td><td class="num">1</td><td class="num">0</td></tr>
+        
+        <tr><td>PG-13</td><td class="num">5</td><td class="num">3</td></tr>
+        
+        <tr><td>R</td><td class="num">24</td><td class="num">17</td></tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+</section>
+
 <div class="controls">
   <input id="search" type="text" placeholder="Search title…">
-  <select id="sort">
+  <select id="genre-filter" aria-label="Filter by genre">
+    <option value="">All genres</option>
+    <option value="Action">Action (9)</option><option value="Adventure">Adventure (5)</option><option value="Comedy">Comedy (6)</option><option value="Crime">Crime (6)</option><option value="Documentary">Documentary (1)</option><option value="Drama">Drama (19)</option><option value="Fantasy">Fantasy (1)</option><option value="History">History (4)</option><option value="Horror">Horror (1)</option><option value="Mystery">Mystery (5)</option><option value="Science Fiction">Science Fiction (7)</option><option value="Thriller">Thriller (10)</option><option value="War">War (1)</option><option value="Western">Western (1)</option>
+  </select>
+  <select id="cert-filter" aria-label="Filter by age rating">
+    <option value="">All age ratings</option>
+    <option value="G">G (1)</option><option value="PG">PG (1)</option><option value="PG-13">PG-13 (5)</option><option value="R">R (24)</option>
+  </select>
+  
+  <select id="sort" data-default="list">
+    
+    
+    <option value="list">Sort: List order</option>
     <option value="title">Sort: Title (A–Z)</option>
     <option value="year-desc">Sort: Year (newest)</option>
     <option value="year-asc">Sort: Year (oldest)</option>
     <option value="most-free">Sort: Most services free</option>
   </select>
   <button class="chip free-only" id="free-only-chip" data-active="0">Free anywhere ✓</button>
+  <button class="clear-filters" id="clear-filters" hidden>Clear filters</button>
   
   <button class="chip svc-chip" data-service="netflix" data-active="0">Netflix</button>
   
@@ -543,21 +926,32 @@
   <div class="grid" id="grid">
     
     <div class="card"
-         data-title="dune: part three"
-         data-year="2026"
+         data-title="incendies"
+         data-year="2010"
+         data-rank="0"
+         data-genres="|Drama|War|Mystery|"
+         data-cert="R"
+         data-my-rating=""
          data-free-count="0"
          data-any-free="0"
          data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
       <div class="poster-wrap">
         
-        <img src="https://image.tmdb.org/t/p/w200/d43fvHQsIMa4kpyhKXw0haEJIvI.jpg" alt="Dune: Part Three poster" loading="lazy">
+        <img src="https://image.tmdb.org/t/p/w200/yH6DAQVgbyj72S66gN4WWVoTjuf.jpg" alt="Incendies poster" loading="lazy">
         
       </div>
       <div class="card-body">
         <div class="film-title">
-          <a href="https://letterboxd.com/film/dune-part-three/" target="_blank" rel="noopener">Dune: Part Three</a>
+          <a href="https://letterboxd.com/film/incendies/" target="_blank" rel="noopener">Incendies</a>
         </div>
-        <div class="film-year">2026</div>
+        <div class="film-meta">
+          <span class="film-year">2010</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Drama, War, Mystery</span>
+        </div>
+        <div class="director">dir. Denis Villeneuve</div>
+        
+        
         <div class="badges">
           
           
@@ -630,6 +1024,10 @@
     <div class="card"
          data-title="margin call"
          data-year="2011"
+         data-rank="1"
+         data-genres="|Thriller|Drama|"
+         data-cert="R"
+         data-my-rating=""
          data-free-count="1"
          data-any-free="1"
          data-svc-netflix="0" data-svc-prime="1" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
@@ -642,7 +1040,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/margin-call/" target="_blank" rel="noopener">Margin Call</a>
         </div>
-        <div class="film-year">2011</div>
+        <div class="film-meta">
+          <span class="film-year">2011</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Thriller, Drama</span>
+        </div>
+        <div class="director">dir. J.C. Chandor</div>
+        
+        
         <div class="badges">
           
           
@@ -718,6 +1123,10 @@
     <div class="card"
          data-title="the hunger games: sunrise on the reaping"
          data-year="2026"
+         data-rank="2"
+         data-genres="|Science Fiction|Action|Adventure|"
+         data-cert="PG-13"
+         data-my-rating=""
          data-free-count="0"
          data-any-free="0"
          data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
@@ -730,7 +1139,110 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/the-hunger-games-sunrise-on-the-reaping/" target="_blank" rel="noopener">The Hunger Games: Sunrise on the Reaping</a>
         </div>
-        <div class="film-year">2026</div>
+        <div class="film-meta">
+          <span class="film-year">2026</span>
+          <span class="cert" title="Age rating">PG-13</span>
+          <span>Science Fiction, Action, Adventure</span>
+        </div>
+        <div class="director">dir. Francis Lawrence</div>
+        
+        
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="spider-man: brand new day"
+         data-year="2026"
+         data-rank="3"
+         data-genres="|Science Fiction|Action|Adventure|"
+         data-cert="PG-13"
+         data-my-rating=""
+         data-free-count="0"
+         data-any-free="0"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/bjiS5ipwxb9JFy3XRRN4OAilSeX.jpg" alt="Spider-Man: Brand New Day poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/film/spider-man-brand-new-day/" target="_blank" rel="noopener">Spider-Man: Brand New Day</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2026</span>
+          <span class="cert" title="Age rating">PG-13</span>
+          <span>Science Fiction, Action, Adventure</span>
+        </div>
+        <div class="director">dir. Destin Daniel Cretton</div>
+        
+        
         <div class="badges">
           
           
@@ -803,6 +1315,10 @@
     <div class="card"
          data-title="you can see everything"
          data-year="2026"
+         data-rank="4"
+         data-genres="|Documentary|"
+         data-cert="R"
+         data-my-rating=""
          data-free-count="0"
          data-any-free="0"
          data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
@@ -815,7 +1331,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/you-can-see-everything/" target="_blank" rel="noopener">You Can See Everything</a>
         </div>
-        <div class="film-year">2026</div>
+        <div class="film-meta">
+          <span class="film-year">2026</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Documentary</span>
+        </div>
+        <div class="director">dir. Nathan Fielder, Lance Oppenheim</div>
+        
+        
         <div class="badges">
           
           
@@ -886,8 +1409,111 @@
     </div>
     
     <div class="card"
+         data-title="sicario"
+         data-year="2015"
+         data-rank="5"
+         data-genres="|Action|Crime|Thriller|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="1"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="1" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/lz8vNyXeidqqOdJW9ZjnDAMb5Vr.jpg" alt="Sicario poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/film/sicario-2015/" target="_blank" rel="noopener">Sicario</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2015</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Action, Crime, Thriller</span>
+        </div>
+        <div class="director">dir. Denis Villeneuve</div>
+        
+        
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.max.com/search?q=Sicario" target="_blank" rel="noopener noreferrer"
+             title="Search for “Sicario” on HBO Max, HBO Max Amazon Channel">
+            <span class="tick">✓</span> HBO / Max
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
          data-title="the godfather part iii"
          data-year="1990"
+         data-rank="6"
+         data-genres="|Crime|Drama|Thriller|"
+         data-cert="R"
+         data-my-rating=""
          data-free-count="1"
          data-any-free="1"
          data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="1" data-svc-free="0" >
@@ -900,7 +1526,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/the-godfather-part-iii/" target="_blank" rel="noopener">The Godfather Part III</a>
         </div>
-        <div class="film-year">1990</div>
+        <div class="film-meta">
+          <span class="film-year">1990</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Crime, Drama, Thriller</span>
+        </div>
+        <div class="director">dir. Francis Ford Coppola</div>
+        
+        
         <div class="badges">
           
           
@@ -976,6 +1609,10 @@
     <div class="card"
          data-title="midsommar"
          data-year="2019"
+         data-rank="7"
+         data-genres="|Horror|Drama|Mystery|"
+         data-cert="R"
+         data-my-rating=""
          data-free-count="1"
          data-any-free="1"
          data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="1" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
@@ -988,7 +1625,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/midsommar/" target="_blank" rel="noopener">Midsommar</a>
         </div>
-        <div class="film-year">2019</div>
+        <div class="film-meta">
+          <span class="film-year">2019</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Horror, Drama, Mystery</span>
+        </div>
+        <div class="director">dir. Ari Aster</div>
+        
+        
         <div class="badges">
           
           
@@ -1064,6 +1708,10 @@
     <div class="card"
          data-title="2001: a space odyssey"
          data-year="1968"
+         data-rank="8"
+         data-genres="|Science Fiction|Mystery|Adventure|"
+         data-cert="G"
+         data-my-rating=""
          data-free-count="1"
          data-any-free="1"
          data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="1" data-svc-paramount="0" data-svc-free="0" >
@@ -1076,7 +1724,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/2001-a-space-odyssey/" target="_blank" rel="noopener">2001: A Space Odyssey</a>
         </div>
-        <div class="film-year">1968</div>
+        <div class="film-meta">
+          <span class="film-year">1968</span>
+          <span class="cert" title="Age rating">G</span>
+          <span>Science Fiction, Mystery, Adventure</span>
+        </div>
+        <div class="director">dir. Stanley Kubrick</div>
+        
+        
         <div class="badges">
           
           
@@ -1152,6 +1807,10 @@
     <div class="card"
          data-title="once upon a time... in hollywood"
          data-year="2019"
+         data-rank="9"
+         data-genres="|Comedy|Drama|Thriller|"
+         data-cert="R"
+         data-my-rating=""
          data-free-count="2"
          data-any-free="1"
          data-svc-netflix="1" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="1" >
@@ -1164,7 +1823,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/once-upon-a-time-in-hollywood/" target="_blank" rel="noopener">Once Upon a Time... in Hollywood</a>
         </div>
-        <div class="film-year">2019</div>
+        <div class="film-meta">
+          <span class="film-year">2019</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Comedy, Drama, Thriller</span>
+        </div>
+        <div class="director">dir. Quentin Tarantino</div>
+        
+        
         <div class="badges">
           
           
@@ -1243,6 +1909,10 @@
     <div class="card"
          data-title="blackkklansman"
          data-year="2018"
+         data-rank="10"
+         data-genres="|Crime|Drama|History|"
+         data-cert="R"
+         data-my-rating=""
          data-free-count="1"
          data-any-free="1"
          data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="1" data-svc-paramount="0" data-svc-free="0" >
@@ -1255,7 +1925,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/blackkklansman/" target="_blank" rel="noopener">BlacKkKlansman</a>
         </div>
-        <div class="film-year">2018</div>
+        <div class="film-meta">
+          <span class="film-year">2018</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Crime, Drama, History</span>
+        </div>
+        <div class="director">dir. Spike Lee</div>
+        
+        
         <div class="badges">
           
           
@@ -1331,6 +2008,10 @@
     <div class="card"
          data-title="the lighthouse"
          data-year="2019"
+         data-rank="11"
+         data-genres="|Drama|Fantasy|Thriller|"
+         data-cert="R"
+         data-my-rating=""
          data-free-count="1"
          data-any-free="1"
          data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="1" data-svc-paramount="0" data-svc-free="0" >
@@ -1343,7 +2024,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/the-lighthouse-2019/" target="_blank" rel="noopener">The Lighthouse</a>
         </div>
-        <div class="film-year">2019</div>
+        <div class="film-meta">
+          <span class="film-year">2019</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Drama, Fantasy, Thriller</span>
+        </div>
+        <div class="director">dir. Robert Eggers</div>
+        
+        
         <div class="badges">
           
           
@@ -1393,7 +2081,7 @@
           
           
           <a class="badge on" href="https://www.max.com/search?q=The+Lighthouse" target="_blank" rel="noopener noreferrer"
-             title="Search for “The Lighthouse” on HBO Max Amazon Channel">
+             title="Search for “The Lighthouse” on HBO Max, HBO Max Amazon Channel">
             <span class="tick">✓</span> HBO / Max
           </a>
           
@@ -1419,6 +2107,10 @@
     <div class="card"
          data-title="bullet train"
          data-year="2022"
+         data-rank="12"
+         data-genres="|Action|Comedy|Thriller|"
+         data-cert="R"
+         data-my-rating=""
          data-free-count="2"
          data-any-free="1"
          data-svc-netflix="0" data-svc-prime="1" data-svc-disney="0" data-svc-hulu="1" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
@@ -1431,7 +2123,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/bullet-train/" target="_blank" rel="noopener">Bullet Train</a>
         </div>
-        <div class="film-year">2022</div>
+        <div class="film-meta">
+          <span class="film-year">2022</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Action, Comedy, Thriller</span>
+        </div>
+        <div class="director">dir. David Leitch</div>
+        
+        
         <div class="badges">
           
           
@@ -1510,6 +2209,10 @@
     <div class="card"
          data-title="the matrix"
          data-year="1999"
+         data-rank="13"
+         data-genres="|Action|Science Fiction|"
+         data-cert="R"
+         data-my-rating=""
          data-free-count="1"
          data-any-free="1"
          data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="1" >
@@ -1522,7 +2225,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/the-matrix/" target="_blank" rel="noopener">The Matrix</a>
         </div>
-        <div class="film-year">1999</div>
+        <div class="film-meta">
+          <span class="film-year">1999</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Action, Science Fiction</span>
+        </div>
+        <div class="director">dir. Lana Wachowski, Lilly Wachowski</div>
+        
+        
         <div class="badges">
           
           
@@ -1598,6 +2308,10 @@
     <div class="card"
          data-title="everything everywhere all at once"
          data-year="2022"
+         data-rank="14"
+         data-genres="|Action|Adventure|Science Fiction|"
+         data-cert="R"
+         data-my-rating=""
          data-free-count="0"
          data-any-free="0"
          data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
@@ -1610,7 +2324,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/everything-everywhere-all-at-once/" target="_blank" rel="noopener">Everything Everywhere All at Once</a>
         </div>
-        <div class="film-year">2022</div>
+        <div class="film-meta">
+          <span class="film-year">2022</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Action, Adventure, Science Fiction</span>
+        </div>
+        <div class="director">dir. Daniel Scheinert, Daniel Kwan</div>
+        
+        
         <div class="badges">
           
           
@@ -1683,6 +2404,10 @@
     <div class="card"
          data-title="parasite"
          data-year="2019"
+         data-rank="15"
+         data-genres="|Comedy|Thriller|Drama|"
+         data-cert="R"
+         data-my-rating=""
          data-free-count="0"
          data-any-free="0"
          data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
@@ -1695,7 +2420,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/parasite-2019/" target="_blank" rel="noopener">Parasite</a>
         </div>
-        <div class="film-year">2019</div>
+        <div class="film-meta">
+          <span class="film-year">2019</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Comedy, Thriller, Drama</span>
+        </div>
+        <div class="director">dir. Bong Joon Ho</div>
+        
+        
         <div class="badges">
           
           
@@ -1768,9 +2500,13 @@
     <div class="card"
          data-title="the hunger games: the ballad of songbirds &amp; snakes"
          data-year="2023"
-         data-free-count="0"
-         data-any-free="0"
-         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+         data-rank="16"
+         data-genres="|Science Fiction|Action|Adventure|"
+         data-cert="PG-13"
+         data-my-rating=""
+         data-free-count="1"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="1" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
       <div class="poster-wrap">
         
         <img src="https://image.tmdb.org/t/p/w200/mBaXZ95R2OxueZhvQbcEWy2DqyO.jpg" alt="The Hunger Games: The Ballad of Songbirds &amp; Snakes poster" loading="lazy">
@@ -1780,7 +2516,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/the-hunger-games-the-ballad-of-songbirds-snakes/" target="_blank" rel="noopener">The Hunger Games: The Ballad of Songbirds &amp; Snakes</a>
         </div>
-        <div class="film-year">2023</div>
+        <div class="film-meta">
+          <span class="film-year">2023</span>
+          <span class="cert" title="Age rating">PG-13</span>
+          <span>Science Fiction, Action, Adventure</span>
+        </div>
+        <div class="director">dir. Francis Lawrence</div>
+        
+        
         <div class="badges">
           
           
@@ -1822,7 +2565,10 @@
           
           
           
-          <span class="badge" title="Not available">Apple TV+</span>
+          <a class="badge on" href="https://tv.apple.com/search?term=The+Hunger+Games%3A+The+Ballad+of+Songbirds+%26+Snakes" target="_blank" rel="noopener noreferrer"
+             title="Search for “The Hunger Games: The Ballad of Songbirds &amp; Snakes” on AMC Plus Apple TV channel">
+            <span class="tick">✓</span> Apple TV+
+          </a>
           
           
           
@@ -1853,6 +2599,10 @@
     <div class="card"
          data-title="the death of stalin"
          data-year="2017"
+         data-rank="17"
+         data-genres="|Comedy|Drama|History|"
+         data-cert="R"
+         data-my-rating=""
          data-free-count="1"
          data-any-free="1"
          data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="1" data-svc-free="0" >
@@ -1865,7 +2615,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/the-death-of-stalin/" target="_blank" rel="noopener">The Death of Stalin</a>
         </div>
-        <div class="film-year">2017</div>
+        <div class="film-meta">
+          <span class="film-year">2017</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Comedy, Drama, History</span>
+        </div>
+        <div class="director">dir. Armando Iannucci</div>
+        
+        
         <div class="badges">
           
           
@@ -1941,6 +2698,10 @@
     <div class="card"
          data-title="steve jobs"
          data-year="2015"
+         data-rank="18"
+         data-genres="|Drama|History|"
+         data-cert="R"
+         data-my-rating=""
          data-free-count="0"
          data-any-free="0"
          data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
@@ -1953,7 +2714,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/steve-jobs/" target="_blank" rel="noopener">Steve Jobs</a>
         </div>
-        <div class="film-year">2015</div>
+        <div class="film-meta">
+          <span class="film-year">2015</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Drama, History</span>
+        </div>
+        <div class="director">dir. Danny Boyle</div>
+        
+        
         <div class="badges">
           
           
@@ -2026,6 +2794,10 @@
     <div class="card"
          data-title="gone girl"
          data-year="2014"
+         data-rank="19"
+         data-genres="|Mystery|Thriller|Drama|"
+         data-cert="R"
+         data-my-rating=""
          data-free-count="1"
          data-any-free="1"
          data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="1" data-svc-free="0" >
@@ -2038,7 +2810,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/gone-girl/" target="_blank" rel="noopener">Gone Girl</a>
         </div>
-        <div class="film-year">2014</div>
+        <div class="film-meta">
+          <span class="film-year">2014</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Mystery, Thriller, Drama</span>
+        </div>
+        <div class="director">dir. David Fincher</div>
+        
+        
         <div class="badges">
           
           
@@ -2114,6 +2893,10 @@
     <div class="card"
          data-title="the wolf of wall street"
          data-year="2013"
+         data-rank="20"
+         data-genres="|Crime|Drama|Comedy|"
+         data-cert="R"
+         data-my-rating=""
          data-free-count="2"
          data-any-free="1"
          data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="1" data-svc-hbo="0" data-svc-paramount="1" data-svc-free="0" >
@@ -2126,7 +2909,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/the-wolf-of-wall-street/" target="_blank" rel="noopener">The Wolf of Wall Street</a>
         </div>
-        <div class="film-year">2013</div>
+        <div class="film-meta">
+          <span class="film-year">2013</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Crime, Drama, Comedy</span>
+        </div>
+        <div class="director">dir. Martin Scorsese</div>
+        
+        
         <div class="badges">
           
           
@@ -2205,6 +2995,10 @@
     <div class="card"
          data-title="the nice guys"
          data-year="2016"
+         data-rank="21"
+         data-genres="|Comedy|Crime|Action|"
+         data-cert="R"
+         data-my-rating=""
          data-free-count="1"
          data-any-free="1"
          data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="1" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
@@ -2217,7 +3011,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/the-nice-guys/" target="_blank" rel="noopener">The Nice Guys</a>
         </div>
-        <div class="film-year">2016</div>
+        <div class="film-meta">
+          <span class="film-year">2016</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Comedy, Crime, Action</span>
+        </div>
+        <div class="director">dir. Shane Black</div>
+        
+        
         <div class="badges">
           
           
@@ -2293,6 +3094,10 @@
     <div class="card"
          data-title="blade runner"
          data-year="1982"
+         data-rank="22"
+         data-genres="|Science Fiction|Drama|Thriller|"
+         data-cert="R"
+         data-my-rating=""
          data-free-count="0"
          data-any-free="0"
          data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
@@ -2305,7 +3110,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/blade-runner/" target="_blank" rel="noopener">Blade Runner</a>
         </div>
-        <div class="film-year">1982</div>
+        <div class="film-meta">
+          <span class="film-year">1982</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Science Fiction, Drama, Thriller</span>
+        </div>
+        <div class="director">dir. Ridley Scott</div>
+        
+        
         <div class="badges">
           
           
@@ -2378,6 +3190,10 @@
     <div class="card"
          data-title="se7en"
          data-year="1995"
+         data-rank="23"
+         data-genres="|Crime|Mystery|Thriller|"
+         data-cert="R"
+         data-my-rating=""
          data-free-count="1"
          data-any-free="1"
          data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="1" data-svc-free="0" >
@@ -2390,7 +3206,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/se7en/" target="_blank" rel="noopener">Se7en</a>
         </div>
-        <div class="film-year">1995</div>
+        <div class="film-meta">
+          <span class="film-year">1995</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Crime, Mystery, Thriller</span>
+        </div>
+        <div class="director">dir. David Fincher</div>
+        
+        
         <div class="badges">
           
           
@@ -2466,6 +3289,10 @@
     <div class="card"
          data-title="the good, the bad and the ugly"
          data-year="1966"
+         data-rank="24"
+         data-genres="|Western|"
+         data-cert="R"
+         data-my-rating=""
          data-free-count="1"
          data-any-free="1"
          data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="1" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
@@ -2478,7 +3305,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/the-good-the-bad-and-the-ugly/" target="_blank" rel="noopener">The Good, the Bad and the Ugly</a>
         </div>
-        <div class="film-year">1966</div>
+        <div class="film-meta">
+          <span class="film-year">1966</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Western</span>
+        </div>
+        <div class="director">dir. Sergio Leone</div>
+        
+        
         <div class="badges">
           
           
@@ -2554,6 +3388,10 @@
     <div class="card"
          data-title="top gun: maverick"
          data-year="2022"
+         data-rank="25"
+         data-genres="|Action|Drama|"
+         data-cert="PG-13"
+         data-my-rating=""
          data-free-count="2"
          data-any-free="1"
          data-svc-netflix="1" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="1" data-svc-free="0" >
@@ -2566,7 +3404,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/top-gun-maverick/" target="_blank" rel="noopener">Top Gun: Maverick</a>
         </div>
-        <div class="film-year">2022</div>
+        <div class="film-meta">
+          <span class="film-year">2022</span>
+          <span class="cert" title="Age rating">PG-13</span>
+          <span>Action, Drama</span>
+        </div>
+        <div class="director">dir. Joseph Kosinski</div>
+        
+        
         <div class="badges">
           
           
@@ -2645,6 +3490,10 @@
     <div class="card"
          data-title="beautiful boy"
          data-year="2018"
+         data-rank="26"
+         data-genres="|Drama|"
+         data-cert="R"
+         data-my-rating=""
          data-free-count="1"
          data-any-free="1"
          data-svc-netflix="0" data-svc-prime="1" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
@@ -2657,7 +3506,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/beautiful-boy-2018/" target="_blank" rel="noopener">Beautiful Boy</a>
         </div>
-        <div class="film-year">2018</div>
+        <div class="film-meta">
+          <span class="film-year">2018</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Drama</span>
+        </div>
+        <div class="director">dir. Felix van Groeningen</div>
+        
+        
         <div class="badges">
           
           
@@ -2733,6 +3589,10 @@
     <div class="card"
          data-title="perfect days"
          data-year="2023"
+         data-rank="27"
+         data-genres="|Drama|"
+         data-cert="PG"
+         data-my-rating=""
          data-free-count="0"
          data-any-free="0"
          data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
@@ -2745,7 +3605,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/perfect-days-2023/" target="_blank" rel="noopener">Perfect Days</a>
         </div>
-        <div class="film-year">2023</div>
+        <div class="film-meta">
+          <span class="film-year">2023</span>
+          <span class="cert" title="Age rating">PG</span>
+          <span>Drama</span>
+        </div>
+        <div class="director">dir. Wim Wenders</div>
+        
+        
         <div class="badges">
           
           
@@ -2818,6 +3685,10 @@
     <div class="card"
          data-title="vice"
          data-year="2018"
+         data-rank="28"
+         data-genres="|Drama|"
+         data-cert="R"
+         data-my-rating=""
          data-free-count="0"
          data-any-free="0"
          data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
@@ -2830,7 +3701,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/vice-2018/" target="_blank" rel="noopener">Vice</a>
         </div>
-        <div class="film-year">2018</div>
+        <div class="film-meta">
+          <span class="film-year">2018</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Drama</span>
+        </div>
+        <div class="director">dir. Adam McKay</div>
+        
+        
         <div class="badges">
           
           
@@ -2903,6 +3781,10 @@
     <div class="card"
          data-title="the two popes"
          data-year="2019"
+         data-rank="29"
+         data-genres="|Drama|History|"
+         data-cert="PG-13"
+         data-my-rating=""
          data-free-count="1"
          data-any-free="1"
          data-svc-netflix="1" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
@@ -2915,7 +3797,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/the-two-popes/" target="_blank" rel="noopener">The Two Popes</a>
         </div>
-        <div class="film-year">2019</div>
+        <div class="film-meta">
+          <span class="film-year">2019</span>
+          <span class="cert" title="Age rating">PG-13</span>
+          <span>Drama, History</span>
+        </div>
+        <div class="director">dir. Fernando Meirelles</div>
+        
+        
         <div class="badges">
           
           
@@ -2991,6 +3880,10 @@
     <div class="card"
          data-title="a few good men"
          data-year="1992"
+         data-rank="30"
+         data-genres="|Drama|"
+         data-cert="R"
+         data-my-rating=""
          data-free-count="1"
          data-any-free="1"
          data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="1" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
@@ -3003,7 +3896,14 @@
         <div class="film-title">
           <a href="https://letterboxd.com/film/a-few-good-men/" target="_blank" rel="noopener">A Few Good Men</a>
         </div>
-        <div class="film-year">1992</div>
+        <div class="film-meta">
+          <span class="film-year">1992</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Drama</span>
+        </div>
+        <div class="director">dir. Rob Reiner</div>
+        
+        
         <div class="badges">
           
           
@@ -3103,6 +4003,11 @@
   const noResults = document.getElementById('no-results');
   const tableToggle = document.getElementById('table-toggle');
   const chartTable = document.getElementById('chart-table');
+  const genreFilter = document.getElementById('genre-filter');
+  const certFilter = document.getElementById('cert-filter');
+  const starsFilter = document.getElementById('stars-filter');
+  const clearFilters = document.getElementById('clear-filters');
+  const breakdownRows = Array.from(document.querySelectorAll('.breakdowns .bar-row'));
 
   // data-svc-netflix -> dataset key "svcNetflix"
   function svcDatasetKey(serviceKey) {
@@ -3117,19 +4022,37 @@
     const q = search.value.trim().toLowerCase();
     const freeOnly = freeOnlyChip.dataset.active === '1';
     const wanted = activeServiceKeys();
+    const genre = genreFilter.value;
+    const cert = certFilter.value;
+    const stars = starsFilter ? starsFilter.value : '';
     let shown = 0;
 
     cards.forEach(card => {
       const matchesSearch = !q || card.dataset.title.includes(q);
       const matchesFree = !freeOnly || card.dataset.anyFree === '1';
       const matchesServices = wanted.every(s => card.dataset[svcDatasetKey(s)] === '1');
-      const visible = matchesSearch && matchesFree && matchesServices;
+      const matchesGenre = !genre || card.dataset.genres.includes('|' + genre + '|');
+      const matchesCert = !cert || card.dataset.cert === cert;
+      const mine = card.dataset.myRating;
+      const matchesStars = !stars
+        || (stars === 'rated' && mine !== '')
+        || (stars === 'unrated' && mine === '')
+        || (stars !== 'rated' && stars !== 'unrated' && mine !== '' && parseFloat(mine) >= parseFloat(stars));
+      const visible = matchesSearch && matchesFree && matchesServices && matchesGenre && matchesCert && matchesStars;
       card.classList.toggle('hidden', !visible);
       if (visible) shown++;
     });
 
     countLine.textContent = shown + ' of ' + cards.length + ' films shown';
     noResults.style.display = shown === 0 ? 'block' : 'none';
+
+    // Highlight the breakdown bar matching each active filter.
+    breakdownRows.forEach(row => {
+      const active = row.dataset.filter === 'genre' ? genre : cert;
+      row.classList.toggle('selected', !!active && row.dataset.value === active);
+      row.classList.toggle('dimmed', !!active && row.dataset.value !== active);
+    });
+    clearFilters.hidden = !(q || freeOnly || wanted.length || genre || cert || stars);
   }
 
   function applySort() {
@@ -3138,12 +4061,43 @@
       if (mode === 'year-desc') return (b.dataset.year|0) - (a.dataset.year|0);
       if (mode === 'year-asc') return (a.dataset.year|0) - (b.dataset.year|0);
       if (mode === 'most-free') return (b.dataset.freeCount|0) - (a.dataset.freeCount|0);
+      if (mode === 'recommended' || mode === 'list') return (a.dataset.rank|0) - (b.dataset.rank|0);
+      if (mode === 'my-rating') {
+        const ra = a.dataset.myRating === '' ? -1 : parseFloat(a.dataset.myRating);
+        const rb = b.dataset.myRating === '' ? -1 : parseFloat(b.dataset.myRating);
+        return (rb - ra) || a.dataset.title.localeCompare(b.dataset.title);
+      }
       return a.dataset.title.localeCompare(b.dataset.title);
     });
     sorted.forEach(card => grid.appendChild(card));
   }
 
   search.addEventListener('input', applyFilters);
+  [genreFilter, certFilter, starsFilter].forEach(el => el && el.addEventListener('change', applyFilters));
+  breakdownRows.forEach(row => {
+    const select = row.dataset.filter === 'genre' ? genreFilter : certFilter;
+    const toggle = () => {
+      select.value = select.value === row.dataset.value ? '' : row.dataset.value;
+      applyFilters();
+      document.querySelector('.controls').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    row.addEventListener('click', toggle);
+    row.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+  });
+  clearFilters.addEventListener('click', () => {
+    search.value = '';
+    [genreFilter, certFilter, starsFilter].forEach(el => { if (el) el.value = ''; });
+    [freeOnlyChip, ...svcChips].forEach(c => { c.dataset.active = '0'; c.classList.remove('active'); });
+    applyFilters();
+  });
+  document.querySelectorAll('.bd-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const table = document.getElementById(btn.dataset.table);
+      const shown = table.classList.toggle('shown');
+      btn.setAttribute('aria-expanded', String(shown));
+      btn.textContent = shown ? 'Hide table ▴' : 'View as table ▾';
+    });
+  });
   sortSelect.addEventListener('change', applySort);
   freeOnlyChip.addEventListener('click', () => {
     freeOnlyChip.dataset.active = freeOnlyChip.dataset.active === '1' ? '0' : '1';
@@ -3163,6 +4117,9 @@
     tableToggle.textContent = shown ? 'Hide table ▴' : 'View as table ▾';
   });
 
+  sortSelect.value = sortSelect.dataset.default;
+  if (!sortSelect.value) sortSelect.value = 'title';
+  applySort();
   applyFilters();
 })();
 </script>

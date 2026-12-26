@@ -1,0 +1,6560 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recommended for you — based on directors — Free to watch</title>
+<style>
+  :root {
+    color-scheme: light dark;
+    /* chart chrome & ink — validated palette (see dataviz skill palette.md) */
+    --page: #f9f9f7;
+    --surface: #fcfcfb;
+    --text-primary: #0b0b0b;
+    --text-secondary: #52514e;
+    --text-muted: #898781;
+    --gridline: #e1e0d9;
+    --baseline: #c3c2b7;
+    --border: rgba(11, 11, 11, 0.10);
+    --series-1: #2a78d6;      /* nominal single-series mark (the bar chart) */
+    --status-good: #0ca30c;   /* fixed status scale — never themed */
+    --status-good-ink: #0b0b0b; /* dark text on the green fill clears 4.5:1; white does not */
+    --badge-off-bg: #f0f0f0;
+    --badge-off-text: #b4b3ac;
+    --chip-bg: #eceef4;
+    --chip-active-bg: #2a78d6;
+    --chip-active-text: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --page: #0d0d0d;
+      --surface: #1a1a19;
+      --text-primary: #ffffff;
+      --text-secondary: #c3c2b7;
+      --text-muted: #8b8a84;
+      --gridline: #2c2c2a;
+      --baseline: #383835;
+      --border: rgba(255, 255, 255, 0.10);
+      --series-1: #3987e5;
+      --status-good: #0ca30c;
+      --status-good-ink: #0b0b0b;
+      --badge-off-bg: #2b2c33;
+      --badge-off-text: #5c5c64;
+      --chip-bg: #2b2c33;
+      --chip-active-bg: #3987e5;
+      --chip-active-text: #0b0b0b;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--page);
+    color: var(--text-primary);
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  header, .summary, .controls, main, footer {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  header { padding: 2rem 1.5rem 0; }
+  h1 { margin: 0 0 0.3rem; font-size: 1.6rem; letter-spacing: -0.01em; }
+  .subtitle { color: var(--text-secondary); font-size: 0.95rem; margin: 0; }
+  .subtitle a { color: var(--series-1); }
+
+  /* ---- summary: hero stat + stat tiles + bar chart ---- */
+  .summary {
+    padding: 1.5rem 1.5rem 0.5rem;
+    display: grid;
+    grid-template-columns: minmax(220px, 1fr) minmax(320px, 1.6fr);
+    gap: 1.25rem;
+    align-items: stretch;
+  }
+  @media (max-width: 760px) {
+    .summary { grid-template-columns: 1fr; }
+  }
+  .stat-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.25rem 1.4rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.9rem;
+  }
+  .hero-figure { font-size: 3rem; font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
+  .hero-label { color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.35rem; }
+  .stat-tiles { display: flex; gap: 1.25rem; flex-wrap: wrap; }
+  .stat-tile .stat-value { font-size: 1.15rem; font-weight: 600; }
+  .stat-tile .stat-label { color: var(--text-muted); font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.04em; }
+
+  .chart-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 1.1rem 1.4rem 1rem;
+  }
+  .chart-title { font-size: 0.85rem; font-weight: 600; margin: 0 0 0.15rem; }
+  .chart-subtitle { color: var(--text-muted); font-size: 0.72rem; margin: 0 0 0.9rem; }
+  .bar-row {
+    display: grid;
+    grid-template-columns: 84px 1fr 28px;
+    align-items: center;
+    gap: 0.6rem;
+    height: 26px;
+    position: relative;
+  }
+  .bar-row .bar-label {
+    font-size: 0.78rem;
+    color: var(--text-secondary);
+    text-align: right;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .bar-track {
+    position: relative;
+    height: 16px;
+    background-image: linear-gradient(to right, var(--gridline) 1px, transparent 1px);
+    background-size: 25% 100%;
+    border-left: 1px solid var(--baseline);
+  }
+  .bar-fill {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    background: var(--series-1);
+    border-radius: 0 4px 4px 0;
+    min-width: 3px;
+    transition: filter 0.1s ease;
+  }
+  .bar-row:hover .bar-fill { filter: brightness(1.12); }
+  .bar-value { font-size: 0.78rem; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .bar-row[data-count="0"] .bar-value { color: var(--text-muted); }
+  .bar-tooltip {
+    position: absolute;
+    left: 0;
+    bottom: calc(100% + 4px);
+    background: var(--text-primary);
+    color: var(--page);
+    font-size: 0.72rem;
+    padding: 0.3rem 0.5rem;
+    border-radius: 6px;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(2px);
+    transition: opacity 0.1s ease, transform 0.1s ease;
+    z-index: 2;
+  }
+  .bar-row:hover .bar-tooltip { opacity: 1; transform: translateY(0); }
+  .table-toggle {
+    margin-top: 0.9rem;
+    background: none;
+    border: none;
+    color: var(--series-1);
+    font-size: 0.75rem;
+    cursor: pointer;
+    padding: 0;
+  }
+  .chart-table { display: none; margin-top: 0.75rem; border-collapse: collapse; width: 100%; font-size: 0.78rem; }
+  .chart-table.shown { display: table; }
+  .chart-table th, .chart-table td { text-align: left; padding: 0.3rem 0.5rem 0.3rem 0; border-bottom: 1px solid var(--gridline); }
+  .chart-table th { color: var(--text-muted); font-weight: 600; text-transform: uppercase; font-size: 0.65rem; letter-spacing: 0.03em; }
+  .chart-table td.num, .chart-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* ---- controls ---- */
+  .controls {
+    padding: 1.25rem 1.5rem 1rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  #search, #sort {
+    padding: 0.5rem 0.8rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-primary);
+    font-size: 0.95rem;
+  }
+  #search { flex: 1 1 220px; }
+  .chip {
+    padding: 0.4rem 0.8rem;
+    border-radius: 999px;
+    background: var(--chip-bg);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
+    font-size: 0.85rem;
+    cursor: pointer;
+    user-select: none;
+    white-space: nowrap;
+  }
+  .chip.active {
+    background: var(--chip-active-bg);
+    color: var(--chip-active-text);
+    border-color: transparent;
+  }
+  .chip.free-only { font-weight: 600; }
+
+  main { padding: 0.5rem 1.5rem 3rem; }
+  .count-line { color: var(--text-muted); font-size: 0.82rem; margin: 0 0 1rem; }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 1.1rem;
+  }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .card.hidden { display: none; }
+  .poster-wrap {
+    aspect-ratio: 2 / 3;
+    background: var(--chip-bg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  .poster-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .poster-wrap .no-poster { color: var(--text-muted); font-size: 0.75rem; padding: 0.5rem; text-align: center; }
+  .card-body { padding: 0.6rem 0.7rem 0.75rem; display: flex; flex-direction: column; gap: 0.4rem; flex: 1; }
+  .film-title { font-size: 0.9rem; font-weight: 600; line-height: 1.25; }
+  .film-title a { color: inherit; text-decoration: none; }
+  .film-title a:hover { text-decoration: underline; }
+  .film-year { color: var(--text-muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+  .badges { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: auto; }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.22rem;
+    font-size: 0.68rem;
+    font-weight: 600;
+    padding: 0.2rem 0.45rem;
+    border-radius: 6px;
+    background: var(--badge-off-bg);
+    color: var(--badge-off-text);
+  }
+  .badge.on {
+    background: var(--status-good);
+    color: var(--status-good-ink);
+    text-decoration: none;
+    cursor: pointer;
+  }
+  a.badge.on:hover, a.badge.on:focus-visible { text-decoration: underline; filter: brightness(1.08); }
+  .badge .tick { font-size: 0.65rem; }
+  .no-results { color: var(--text-muted); padding: 2rem 0; text-align: center; }
+  footer {
+    padding: 1rem 1.5rem 3rem;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+    border-top: 1px solid var(--border);
+  }
+  footer a { color: var(--series-1); }
+  .back-link {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 1.25rem 1.5rem 0;
+    font-size: 0.82rem;
+  }
+  .back-link a { color: var(--text-muted); text-decoration: none; }
+  .back-link a:hover { color: var(--series-1); text-decoration: underline; }
+
+  .intro { color: var(--text-secondary); font-size: 0.88rem; margin: 0.6rem 0 0; max-width: 75ch; line-height: 1.45; }
+
+  /* ---- breakdowns: genre + age rating ---- */
+  .breakdowns {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0.75rem 1.5rem 0;
+    display: grid;
+    grid-template-columns: 1.6fr 1fr;
+    gap: 1.25rem;
+    align-items: start;
+  }
+  @media (max-width: 760px) { .breakdowns { grid-template-columns: 1fr; } }
+  .breakdowns .bar-row { grid-template-columns: 110px 1fr 34px; cursor: pointer; border-radius: 6px; }
+  .breakdowns .bar-row:hover { background: var(--chip-bg); }
+  .breakdowns .bar-row.selected .bar-label { color: var(--text-primary); font-weight: 700; }
+  .breakdowns .bar-row.dimmed .bar-fill { opacity: 0.35; }
+  .breakdowns .bar-row:focus-visible { outline: 2px solid var(--series-1); outline-offset: 1px; }
+  .bar-free {
+    position: absolute;
+    left: 0;
+    top: 0;
+    height: 100%;
+    background: var(--status-good);
+    border-radius: 0 4px 4px 0;
+    min-width: 0;
+    pointer-events: none;
+  }
+  .legend { display: flex; gap: 0.9rem; font-size: 0.7rem; color: var(--text-muted); margin: -0.4rem 0 0.7rem; }
+  .legend span::before {
+    content: "";
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 2px;
+    margin-right: 0.3rem;
+    vertical-align: -1px;
+    background: var(--swatch);
+  }
+  .bar-row .bar-avg { color: var(--text-muted); font-size: 0.68rem; margin-left: 0.25rem; }
+  #genre-filter, #cert-filter, #stars-filter {
+    padding: 0.5rem 0.8rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-primary);
+    font-size: 0.95rem;
+  }
+  .clear-filters { background: none; border: none; color: var(--series-1); font-size: 0.85rem; cursor: pointer; padding: 0.3rem; }
+
+  /* ---- card extras ---- */
+  .film-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0.3rem; color: var(--text-muted); font-size: 0.72rem; line-height: 1.3; }
+  .cert {
+    display: inline-block;
+    border: 1px solid var(--baseline);
+    border-radius: 4px;
+    padding: 0 0.3rem;
+    font-size: 0.66rem;
+    font-weight: 700;
+    color: var(--text-secondary);
+    letter-spacing: 0.02em;
+  }
+  .my-rating { font-size: 0.8rem; color: var(--text-secondary); }
+  .my-rating .stars { color: #e0a100; letter-spacing: 0.04em; }
+  .reason { font-size: 0.72rem; color: var(--text-secondary); line-height: 1.35; }
+  .director { font-size: 0.72rem; color: var(--text-muted); }
+
+  .refresh-line { margin: 0.6rem 0 0; font-size: 0.82rem; color: var(--text-muted); }
+  .refresh-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.7rem;
+    border-radius: 999px;
+    background: var(--chip-bg);
+    color: var(--text-primary);
+    text-decoration: none;
+    font-size: 0.82rem;
+    font-weight: 600;
+    border: 1px solid var(--border);
+  }
+  .refresh-button:hover { background: var(--chip-active-bg); color: var(--chip-active-text); }
+</style>
+</head>
+<body>
+
+<div class="back-link"><a href="index.html">← All lists</a></div>
+
+<header>
+  <h1>Recommended for you — based on directors — what's free right now</h1>
+  <p class="subtitle">
+    Checking 55 films from
+    <a href="https://letterboxd.com/owieguy/#recs-directors" target="_blank" rel="noopener">owieguy&#39;s Letterboxd ratings</a>
+    against 9 streaming services in US.
+    Generated 2026-12-26 09:19 EST.
+  </p>
+  <p class="intro">Unseen films from the directors you rate highest (at least two of their films rated, with your average shrunk toward your overall average so one great film doesn&#39;t dominate). Your top directors: Pete Docter (4.8★, 4), Christopher Nolan (4.4★, 11), Peter Weir (4.7★, 3), Frank Darabont (4.8★, 2), Francis Ford Coppola (4.8★, 2).</p>
+  
+  <p class="refresh-line">
+    <a class="refresh-button" href="https://github.com/owieguy/letterboxd/actions/workflows/update.yml" target="_blank" rel="noopener">🔄 Refresh this data</a>
+    — opens GitHub Actions; click "Run workflow" to re-check your lists now (takes ~1&ndash;2 min, then reload this page). Otherwise this updates automatically every week.
+  </p>
+  
+</header>
+
+<section class="summary">
+  <div class="stat-panel">
+    <div>
+      <div class="hero-figure">33<span style="font-size:1.6rem;color:var(--text-muted);">/55</span></div>
+      <div class="hero-label">films are free somewhere in US right now</div>
+    </div>
+    <div class="stat-tiles">
+      <div class="stat-tile">
+        <div class="stat-value">9</div>
+        <div class="stat-label">Services checked</div>
+      </div>
+      <div class="stat-tile">
+        <div class="stat-value">22</div>
+        <div class="stat-label">Not free anywhere</div>
+      </div>
+      
+    </div>
+  </div>
+
+  <div class="chart-panel">
+    <p class="chart-title">Free films by service</p>
+    <p class="chart-subtitle">Out of 55 films on the list · subscription, free, or ad-supported only · "Free (ads)" = Pluto TV, Tubi, etc.</p>
+    
+    <div class="bar-row" data-count="10">
+      <div class="bar-label">Free (ads)</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 100%;"></div>
+        <div class="bar-tooltip">
+          10 of 55 films (18%) — Tubi TV: 8 · Plex: 5 · The Roku Channel: 5
+        </div>
+      </div>
+      <div class="bar-value">10</div>
+    </div>
+    
+    <div class="bar-row" data-count="9">
+      <div class="bar-label">Prime Video</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 90%;"></div>
+        <div class="bar-tooltip">
+          9 of 55 films (16%) — Amazon Prime Video: 9 · Amazon Prime Video with Ads: 9 · Amazon Prime Video Free with Ads: 1
+        </div>
+      </div>
+      <div class="bar-value">9</div>
+    </div>
+    
+    <div class="bar-row" data-count="7">
+      <div class="bar-label">Apple TV+</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 70%;"></div>
+        <div class="bar-tooltip">
+          7 of 55 films (13%) — AMC Plus Apple TV channel: 2 · Cinemax Apple TV channel: 2 · Eros Now Select Apple TV channel: 1 · Apple TV: 1 · Apple TV Amazon Channel: 1 · Starz Apple TV channel: 1
+        </div>
+      </div>
+      <div class="bar-value">7</div>
+    </div>
+    
+    <div class="bar-row" data-count="7">
+      <div class="bar-label">Paramount+</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 70%;"></div>
+        <div class="bar-tooltip">
+          7 of 55 films (13%) — Paramount+ Amazon Channel: 7 · Paramount Plus Premium: 5 · Paramount Plus Essential: 4 · Paramount+ Roku Premium Channel: 4
+        </div>
+      </div>
+      <div class="bar-value">7</div>
+    </div>
+    
+    <div class="bar-row" data-count="6">
+      <div class="bar-label">HBO / Max</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 60%;"></div>
+        <div class="bar-tooltip">
+          6 of 55 films (11%) — HBO Max: 6 · HBO Max Amazon Channel: 6 · Cinemax Amazon Channel: 2 · Cinemax Apple TV channel: 2
+        </div>
+      </div>
+      <div class="bar-value">6</div>
+    </div>
+    
+    <div class="bar-row" data-count="4">
+      <div class="bar-label">Netflix</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 40%;"></div>
+        <div class="bar-tooltip">
+          4 of 55 films (7%) — Netflix: 4 · Netflix Standard with Ads: 4
+        </div>
+      </div>
+      <div class="bar-value">4</div>
+    </div>
+    
+    <div class="bar-row" data-count="2">
+      <div class="bar-label">Disney+</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 20%;"></div>
+        <div class="bar-tooltip">
+          2 of 55 films (4%)
+        </div>
+      </div>
+      <div class="bar-value">2</div>
+    </div>
+    
+    <div class="bar-row" data-count="2">
+      <div class="bar-label">Hulu</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 20%;"></div>
+        <div class="bar-tooltip">
+          2 of 55 films (4%)
+        </div>
+      </div>
+      <div class="bar-value">2</div>
+    </div>
+    
+    <div class="bar-row" data-count="1">
+      <div class="bar-label">Peacock</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 10%;"></div>
+        <div class="bar-tooltip">
+          1 of 55 films (2%) — Peacock Premium: 1 · Peacock Premium Plus: 1
+        </div>
+      </div>
+      <div class="bar-value">1</div>
+    </div>
+    
+    <button class="table-toggle" id="table-toggle" aria-expanded="false">View as table ▾</button>
+    <table class="chart-table" id="chart-table">
+      <thead><tr><th>Service</th><th class="num">Films</th><th class="num">% of list</th></tr></thead>
+      <tbody>
+        
+        <tr>
+          <td>
+            Free (ads)<br><span style="color:var(--text-muted); font-size:0.7rem;">Tubi TV (8), Plex (5), The Roku Channel (5)</span>
+          </td>
+          <td class="num">10</td>
+          <td class="num">18%</td>
+        </tr>
+        
+        <tr>
+          <td>
+            Prime Video<br><span style="color:var(--text-muted); font-size:0.7rem;">Amazon Prime Video (9), Amazon Prime Video with Ads (9), Amazon Prime Video Free with Ads (1)</span>
+          </td>
+          <td class="num">9</td>
+          <td class="num">16%</td>
+        </tr>
+        
+        <tr>
+          <td>
+            Apple TV+<br><span style="color:var(--text-muted); font-size:0.7rem;">AMC Plus Apple TV channel (2), Cinemax Apple TV channel (2), Eros Now Select Apple TV channel (1), Apple TV (1), Apple TV Amazon Channel (1), Starz Apple TV channel (1)</span>
+          </td>
+          <td class="num">7</td>
+          <td class="num">13%</td>
+        </tr>
+        
+        <tr>
+          <td>
+            Paramount+<br><span style="color:var(--text-muted); font-size:0.7rem;">Paramount+ Amazon Channel (7), Paramount Plus Premium (5), Paramount Plus Essential (4), Paramount+ Roku Premium Channel (4)</span>
+          </td>
+          <td class="num">7</td>
+          <td class="num">13%</td>
+        </tr>
+        
+        <tr>
+          <td>
+            HBO / Max<br><span style="color:var(--text-muted); font-size:0.7rem;">HBO Max (6), HBO Max Amazon Channel (6), Cinemax Amazon Channel (2), Cinemax Apple TV channel (2)</span>
+          </td>
+          <td class="num">6</td>
+          <td class="num">11%</td>
+        </tr>
+        
+        <tr>
+          <td>
+            Netflix<br><span style="color:var(--text-muted); font-size:0.7rem;">Netflix (4), Netflix Standard with Ads (4)</span>
+          </td>
+          <td class="num">4</td>
+          <td class="num">7%</td>
+        </tr>
+        
+        <tr>
+          <td>
+            Disney+
+          </td>
+          <td class="num">2</td>
+          <td class="num">4%</td>
+        </tr>
+        
+        <tr>
+          <td>
+            Hulu
+          </td>
+          <td class="num">2</td>
+          <td class="num">4%</td>
+        </tr>
+        
+        <tr>
+          <td>
+            Peacock<br><span style="color:var(--text-muted); font-size:0.7rem;">Peacock Premium (1), Peacock Premium Plus (1)</span>
+          </td>
+          <td class="num">1</td>
+          <td class="num">2%</td>
+        </tr>
+        
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="breakdowns" aria-label="Breakdown by genre and age rating">
+  
+  <div class="chart-panel">
+    <p class="chart-title">By genre</p>
+    <p class="chart-subtitle">A film counts once per genre it&#39;s tagged with · click a bar to filter</p>
+    <div class="legend"><span style="--swatch: var(--status-good)">Free to stream</span><span style="--swatch: var(--series-1)">Not free</span></div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="31"
+         data-filter="genre" data-value="Drama">
+      <div class="bar-label">Drama</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 100%;"></div>
+        <div class="bar-free" style="width: 61.3%;"></div>
+        <div class="bar-tooltip">
+          31 films (56%) · 19 free to stream
+        </div>
+      </div>
+      <div class="bar-value">31</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="18"
+         data-filter="genre" data-value="Crime">
+      <div class="bar-label">Crime</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 58%;"></div>
+        <div class="bar-free" style="width: 29.0%;"></div>
+        <div class="bar-tooltip">
+          18 films (33%) · 9 free to stream
+        </div>
+      </div>
+      <div class="bar-value">18</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="16"
+         data-filter="genre" data-value="Thriller">
+      <div class="bar-label">Thriller</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 52%;"></div>
+        <div class="bar-free" style="width: 35.8%;"></div>
+        <div class="bar-tooltip">
+          16 films (29%) · 11 free to stream
+        </div>
+      </div>
+      <div class="bar-value">16</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="12"
+         data-filter="genre" data-value="Action">
+      <div class="bar-label">Action</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 39%;"></div>
+        <div class="bar-free" style="width: 26.0%;"></div>
+        <div class="bar-tooltip">
+          12 films (22%) · 8 free to stream
+        </div>
+      </div>
+      <div class="bar-value">12</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="12"
+         data-filter="genre" data-value="Comedy">
+      <div class="bar-label">Comedy</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 39%;"></div>
+        <div class="bar-free" style="width: 22.8%;"></div>
+        <div class="bar-tooltip">
+          12 films (22%) · 7 free to stream
+        </div>
+      </div>
+      <div class="bar-value">12</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="11"
+         data-filter="genre" data-value="Adventure">
+      <div class="bar-label">Adventure</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 35%;"></div>
+        <div class="bar-free" style="width: 25.5%;"></div>
+        <div class="bar-tooltip">
+          11 films (20%) · 8 free to stream
+        </div>
+      </div>
+      <div class="bar-value">11</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="11"
+         data-filter="genre" data-value="Science Fiction">
+      <div class="bar-label">Science Fiction</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 35%;"></div>
+        <div class="bar-free" style="width: 25.5%;"></div>
+        <div class="bar-tooltip">
+          11 films (20%) · 8 free to stream
+        </div>
+      </div>
+      <div class="bar-value">11</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="7"
+         data-filter="genre" data-value="Mystery">
+      <div class="bar-label">Mystery</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 23%;"></div>
+        <div class="bar-free" style="width: 16.4%;"></div>
+        <div class="bar-tooltip">
+          7 films (13%) · 5 free to stream
+        </div>
+      </div>
+      <div class="bar-value">7</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="5"
+         data-filter="genre" data-value="Romance">
+      <div class="bar-label">Romance</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 16%;"></div>
+        <div class="bar-free" style="width: 9.6%;"></div>
+        <div class="bar-tooltip">
+          5 films (9%) · 3 free to stream
+        </div>
+      </div>
+      <div class="bar-value">5</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="4"
+         data-filter="genre" data-value="Horror">
+      <div class="bar-label">Horror</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 13%;"></div>
+        <div class="bar-free" style="width: 6.5%;"></div>
+        <div class="bar-tooltip">
+          4 films (7%) · 2 free to stream
+        </div>
+      </div>
+      <div class="bar-value">4</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="4"
+         data-filter="genre" data-value="Family">
+      <div class="bar-label">Family</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 13%;"></div>
+        <div class="bar-free" style="width: 13.0%;"></div>
+        <div class="bar-tooltip">
+          4 films (7%) · 4 free to stream
+        </div>
+      </div>
+      <div class="bar-value">4</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="3"
+         data-filter="genre" data-value="War">
+      <div class="bar-label">War</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 10%;"></div>
+        <div class="bar-free" style="width: 3.3%;"></div>
+        <div class="bar-tooltip">
+          3 films (5%) · 1 free to stream
+        </div>
+      </div>
+      <div class="bar-value">3</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="3"
+         data-filter="genre" data-value="Animation">
+      <div class="bar-label">Animation</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 10%;"></div>
+        <div class="bar-free" style="width: 10.0%;"></div>
+        <div class="bar-tooltip">
+          3 films (5%) · 3 free to stream
+        </div>
+      </div>
+      <div class="bar-value">3</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="2"
+         data-filter="genre" data-value="History">
+      <div class="bar-label">History</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 6%;"></div>
+        <div class="bar-free" style="width: 0.0%;"></div>
+        <div class="bar-tooltip">
+          2 films (4%) · 0 free to stream
+        </div>
+      </div>
+      <div class="bar-value">2</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="1"
+         data-filter="genre" data-value="TV Movie">
+      <div class="bar-label">TV Movie</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 3%;"></div>
+        <div class="bar-free" style="width: 0.0%;"></div>
+        <div class="bar-tooltip">
+          1 film (2%) · 0 free to stream
+        </div>
+      </div>
+      <div class="bar-value">1</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="1"
+         data-filter="genre" data-value="Western">
+      <div class="bar-label">Western</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 3%;"></div>
+        <div class="bar-free" style="width: 0.0%;"></div>
+        <div class="bar-tooltip">
+          1 film (2%) · 0 free to stream
+        </div>
+      </div>
+      <div class="bar-value">1</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="1"
+         data-filter="genre" data-value="Fantasy">
+      <div class="bar-label">Fantasy</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 3%;"></div>
+        <div class="bar-free" style="width: 0.0%;"></div>
+        <div class="bar-tooltip">
+          1 film (2%) · 0 free to stream
+        </div>
+      </div>
+      <div class="bar-value">1</div>
+    </div>
+    
+    <button class="table-toggle bd-toggle" aria-expanded="false" data-table="genre-table">View as table ▾</button>
+    <table class="chart-table" id="genre-table">
+      <thead><tr><th>Genre</th><th class="num">Films</th><th class="num">Free</th></tr></thead>
+      <tbody>
+        
+        <tr><td>Drama</td><td class="num">31</td><td class="num">19</td></tr>
+        
+        <tr><td>Crime</td><td class="num">18</td><td class="num">9</td></tr>
+        
+        <tr><td>Thriller</td><td class="num">16</td><td class="num">11</td></tr>
+        
+        <tr><td>Action</td><td class="num">12</td><td class="num">8</td></tr>
+        
+        <tr><td>Comedy</td><td class="num">12</td><td class="num">7</td></tr>
+        
+        <tr><td>Adventure</td><td class="num">11</td><td class="num">8</td></tr>
+        
+        <tr><td>Science Fiction</td><td class="num">11</td><td class="num">8</td></tr>
+        
+        <tr><td>Mystery</td><td class="num">7</td><td class="num">5</td></tr>
+        
+        <tr><td>Romance</td><td class="num">5</td><td class="num">3</td></tr>
+        
+        <tr><td>Horror</td><td class="num">4</td><td class="num">2</td></tr>
+        
+        <tr><td>Family</td><td class="num">4</td><td class="num">4</td></tr>
+        
+        <tr><td>War</td><td class="num">3</td><td class="num">1</td></tr>
+        
+        <tr><td>Animation</td><td class="num">3</td><td class="num">3</td></tr>
+        
+        <tr><td>History</td><td class="num">2</td><td class="num">0</td></tr>
+        
+        <tr><td>TV Movie</td><td class="num">1</td><td class="num">0</td></tr>
+        
+        <tr><td>Western</td><td class="num">1</td><td class="num">0</td></tr>
+        
+        <tr><td>Fantasy</td><td class="num">1</td><td class="num">0</td></tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+  <div class="chart-panel">
+    <p class="chart-title">By age rating</p>
+    <p class="chart-subtitle">US MPAA certification (G / PG / PG-13 / R / NC-17) · NR = not rated · click to filter</p>
+    <div class="legend"><span style="--swatch: var(--status-good)">Free to stream</span><span style="--swatch: var(--series-1)">Not free</span></div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="1"
+         data-filter="cert" data-value="G">
+      <div class="bar-label">G</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 4%;"></div>
+        <div class="bar-free" style="width: 4.0%;"></div>
+        <div class="bar-tooltip">
+          1 film (2%) · 1 free to stream
+        </div>
+      </div>
+      <div class="bar-value">1</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="11"
+         data-filter="cert" data-value="PG">
+      <div class="bar-label">PG</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 39%;"></div>
+        <div class="bar-free" style="width: 35.5%;"></div>
+        <div class="bar-tooltip">
+          11 films (20%) · 10 free to stream
+        </div>
+      </div>
+      <div class="bar-value">11</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="11"
+         data-filter="cert" data-value="PG-13">
+      <div class="bar-label">PG-13</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 39%;"></div>
+        <div class="bar-free" style="width: 21.3%;"></div>
+        <div class="bar-tooltip">
+          11 films (20%) · 6 free to stream
+        </div>
+      </div>
+      <div class="bar-value">11</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="28"
+         data-filter="cert" data-value="R">
+      <div class="bar-label">R</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 100%;"></div>
+        <div class="bar-free" style="width: 53.6%;"></div>
+        <div class="bar-tooltip">
+          28 films (51%) · 15 free to stream
+        </div>
+      </div>
+      <div class="bar-value">28</div>
+    </div>
+    
+    <div class="bar-row" role="button" tabindex="0" data-count="4"
+         data-filter="cert" data-value="NR">
+      <div class="bar-label">NR</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width: 14%;"></div>
+        <div class="bar-free" style="width: 3.5%;"></div>
+        <div class="bar-tooltip">
+          4 films (7%) · 1 free to stream
+        </div>
+      </div>
+      <div class="bar-value">4</div>
+    </div>
+    
+    <button class="table-toggle bd-toggle" aria-expanded="false" data-table="cert-table">View as table ▾</button>
+    <table class="chart-table" id="cert-table">
+      <thead><tr><th>Rating</th><th class="num">Films</th><th class="num">Free</th></tr></thead>
+      <tbody>
+        
+        <tr><td>G</td><td class="num">1</td><td class="num">1</td></tr>
+        
+        <tr><td>PG</td><td class="num">11</td><td class="num">10</td></tr>
+        
+        <tr><td>PG-13</td><td class="num">11</td><td class="num">6</td></tr>
+        
+        <tr><td>R</td><td class="num">28</td><td class="num">15</td></tr>
+        
+        <tr><td>NR</td><td class="num">4</td><td class="num">1</td></tr>
+        
+      </tbody>
+    </table>
+  </div>
+  
+</section>
+
+<div class="controls">
+  <input id="search" type="text" placeholder="Search title…">
+  <select id="genre-filter" aria-label="Filter by genre">
+    <option value="">All genres</option>
+    <option value="Action">Action (12)</option><option value="Adventure">Adventure (11)</option><option value="Animation">Animation (3)</option><option value="Comedy">Comedy (12)</option><option value="Crime">Crime (18)</option><option value="Drama">Drama (31)</option><option value="Family">Family (4)</option><option value="Fantasy">Fantasy (1)</option><option value="History">History (2)</option><option value="Horror">Horror (4)</option><option value="Mystery">Mystery (7)</option><option value="Romance">Romance (5)</option><option value="Science Fiction">Science Fiction (11)</option><option value="Thriller">Thriller (16)</option><option value="TV Movie">TV Movie (1)</option><option value="War">War (3)</option><option value="Western">Western (1)</option>
+  </select>
+  <select id="cert-filter" aria-label="Filter by age rating">
+    <option value="">All age ratings</option>
+    <option value="G">G (1)</option><option value="PG">PG (11)</option><option value="PG-13">PG-13 (11)</option><option value="R">R (28)</option><option value="NR">NR (4)</option>
+  </select>
+  
+  <select id="sort" data-default="recommended">
+    <option value="recommended">Sort: Best match</option>
+    
+    <option value="list">Sort: List order</option>
+    <option value="title">Sort: Title (A–Z)</option>
+    <option value="year-desc">Sort: Year (newest)</option>
+    <option value="year-asc">Sort: Year (oldest)</option>
+    <option value="most-free">Sort: Most services free</option>
+  </select>
+  <button class="chip free-only" id="free-only-chip" data-active="0">Free anywhere ✓</button>
+  <button class="clear-filters" id="clear-filters" hidden>Clear filters</button>
+  
+  <button class="chip svc-chip" data-service="netflix" data-active="0">Netflix</button>
+  
+  <button class="chip svc-chip" data-service="prime" data-active="0">Prime Video</button>
+  
+  <button class="chip svc-chip" data-service="disney" data-active="0">Disney+</button>
+  
+  <button class="chip svc-chip" data-service="hulu" data-active="0">Hulu</button>
+  
+  <button class="chip svc-chip" data-service="peacock" data-active="0">Peacock</button>
+  
+  <button class="chip svc-chip" data-service="appletv" data-active="0">Apple TV+</button>
+  
+  <button class="chip svc-chip" data-service="hbo" data-active="0">HBO / Max</button>
+  
+  <button class="chip svc-chip" data-service="paramount" data-active="0">Paramount+</button>
+  
+  <button class="chip svc-chip" data-service="free" data-active="0">Free (ads)</button>
+  
+</div>
+
+<main>
+  <p class="count-line" id="count-line"></p>
+  <div class="grid" id="grid">
+    
+    <div class="card"
+         data-title="following"
+         data-year="1999"
+         data-rank="0"
+         data-genres="|Drama|Thriller|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="1"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="1" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/3bX6VVSMf0dvzk5pMT4ALG5A92d.jpg" alt="Following poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/11660/" target="_blank" rel="noopener">Following</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">1999</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Drama, Thriller</span>
+        </div>
+        <div class="director">dir. Christopher Nolan</div>
+        
+        <div class="reason">Christopher Nolan · you average 4.4★ across 11 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://tv.apple.com/search?term=Following" target="_blank" rel="noopener noreferrer"
+             title="Search for “Following” on AMC Plus Apple TV channel">
+            <span class="tick">✓</span> Apple TV+
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="insomnia"
+         data-year="2002"
+         data-rank="1"
+         data-genres="|Thriller|Crime|Drama|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="0"
+         data-any-free="0"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/riVXh3EimGO0y5dgQxEWPRy5Itg.jpg" alt="Insomnia poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/320/" target="_blank" rel="noopener">Insomnia</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2002</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Thriller, Crime, Drama</span>
+        </div>
+        <div class="director">dir. Christopher Nolan</div>
+        
+        <div class="reason">Christopher Nolan · you average 4.4★ across 11 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="witness"
+         data-year="1985"
+         data-rank="2"
+         data-genres="|Crime|Drama|Thriller|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="0"
+         data-any-free="0"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/kOymD1rChAMykmDVEzJpIh4OYS7.jpg" alt="Witness poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/9281/" target="_blank" rel="noopener">Witness</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">1985</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Crime, Drama, Thriller</span>
+        </div>
+        <div class="director">dir. Peter Weir</div>
+        
+        <div class="reason">Peter Weir · you average 4.7★ across 3 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="picnic at hanging rock"
+         data-year="1975"
+         data-rank="3"
+         data-genres="|Drama|Mystery|"
+         data-cert="PG"
+         data-my-rating=""
+         data-free-count="1"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="1" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/7BAXwmFN4pZDNb9N6kzmAAwdssi.jpg" alt="Picnic at Hanging Rock poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/11020/" target="_blank" rel="noopener">Picnic at Hanging Rock</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">1975</span>
+          <span class="cert" title="Age rating">PG</span>
+          <span>Drama, Mystery</span>
+        </div>
+        <div class="director">dir. Peter Weir</div>
+        
+        <div class="reason">Peter Weir · you average 4.7★ across 3 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.max.com/search?q=Picnic+at+Hanging+Rock" target="_blank" rel="noopener noreferrer"
+             title="Search for “Picnic at Hanging Rock” on HBO Max, HBO Max Amazon Channel">
+            <span class="tick">✓</span> HBO / Max
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="the way back"
+         data-year="2010"
+         data-rank="4"
+         data-genres="|Drama|Adventure|History|"
+         data-cert="PG-13"
+         data-my-rating=""
+         data-free-count="0"
+         data-any-free="0"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/xQ6hxfpD5XQGJz0ekVle5zegam7.jpg" alt="The Way Back poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/49009/" target="_blank" rel="noopener">The Way Back</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2010</span>
+          <span class="cert" title="Age rating">PG-13</span>
+          <span>Drama, Adventure, History</span>
+        </div>
+        <div class="director">dir. Peter Weir</div>
+        
+        <div class="reason">Peter Weir · you average 4.7★ across 3 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="gallipoli"
+         data-year="1981"
+         data-rank="5"
+         data-genres="|War|History|Drama|"
+         data-cert="PG"
+         data-my-rating=""
+         data-free-count="0"
+         data-any-free="0"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/un7VCqTmjrq3u75mQ204a8tofD4.jpg" alt="Gallipoli poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/11646/" target="_blank" rel="noopener">Gallipoli</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">1981</span>
+          <span class="cert" title="Age rating">PG</span>
+          <span>War, History, Drama</span>
+        </div>
+        <div class="director">dir. Peter Weir</div>
+        
+        <div class="reason">Peter Weir · you average 4.7★ across 3 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="fearless"
+         data-year="1993"
+         data-rank="6"
+         data-genres="|Drama|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="0"
+         data-any-free="0"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/sFhzvwgv04VUmedB7pOO4cMP9xq.jpg" alt="Fearless poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/10443/" target="_blank" rel="noopener">Fearless</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">1993</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Drama</span>
+        </div>
+        <div class="director">dir. Peter Weir</div>
+        
+        <div class="reason">Peter Weir · you average 4.7★ across 3 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="the year of living dangerously"
+         data-year="1982"
+         data-rank="7"
+         data-genres="|Romance|Drama|"
+         data-cert="PG"
+         data-my-rating=""
+         data-free-count="2"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="1" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="1" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/y9GIM95xWWU4urqqu0kziby0Ykg.jpg" alt="The Year of Living Dangerously poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/11541/" target="_blank" rel="noopener">The Year of Living Dangerously</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">1982</span>
+          <span class="cert" title="Age rating">PG</span>
+          <span>Romance, Drama</span>
+        </div>
+        <div class="director">dir. Peter Weir</div>
+        
+        <div class="reason">Peter Weir · you average 4.7★ across 3 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.amazon.com/s?k=The+Year+of+Living+Dangerously&amp;i=instant-video" target="_blank" rel="noopener noreferrer"
+             title="Search for “The Year of Living Dangerously” on Amazon Prime Video, Amazon Prime Video with Ads">
+            <span class="tick">✓</span> Prime Video
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://watch.plex.tv/search?query=The+Year+of+Living+Dangerously" target="_blank" rel="noopener noreferrer"
+             title="Search for “The Year of Living Dangerously” on Plex, The Roku Channel, Tubi TV">
+            <span class="tick">✓</span> Plex / The Roku Channel / Tubi TV
+          </a>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="the mist"
+         data-year="2007"
+         data-rank="8"
+         data-genres="|Horror|Science Fiction|Thriller|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="2"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="1" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="1" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/c4UgUKZjM0Qzy5t4hAXSOFHYsnb.jpg" alt="The Mist poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/5876/" target="_blank" rel="noopener">The Mist</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2007</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Horror, Science Fiction, Thriller</span>
+        </div>
+        <div class="director">dir. Frank Darabont</div>
+        
+        <div class="reason">Frank Darabont · you average 4.8★ across 2 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.amazon.com/s?k=The+Mist&amp;i=instant-video" target="_blank" rel="noopener noreferrer"
+             title="Search for “The Mist” on Amazon Prime Video, Amazon Prime Video Free with Ads, Amazon Prime Video with Ads">
+            <span class="tick">✓</span> Prime Video
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://tubitv.com/search/The+Mist" target="_blank" rel="noopener noreferrer"
+             title="Search for “The Mist” on Tubi TV">
+            <span class="tick">✓</span> Tubi TV
+          </a>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="the majestic"
+         data-year="2001"
+         data-rank="9"
+         data-genres="|Drama|Romance|"
+         data-cert="PG"
+         data-my-rating=""
+         data-free-count="2"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="1" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="1" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/m9WrB91B8ghxIZhyFugkoSleBE7.jpg" alt="The Majestic poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/11086/" target="_blank" rel="noopener">The Majestic</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2001</span>
+          <span class="cert" title="Age rating">PG</span>
+          <span>Drama, Romance</span>
+        </div>
+        <div class="director">dir. Frank Darabont</div>
+        
+        <div class="reason">Frank Darabont · you average 4.8★ across 2 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.amazon.com/s?k=The+Majestic&amp;i=instant-video" target="_blank" rel="noopener noreferrer"
+             title="Search for “The Majestic” on Amazon Prime Video, Amazon Prime Video with Ads">
+            <span class="tick">✓</span> Prime Video
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://therokuchannel.roku.com/search?q=The+Majestic" target="_blank" rel="noopener noreferrer"
+             title="Search for “The Majestic” on The Roku Channel, Tubi TV">
+            <span class="tick">✓</span> The Roku Channel / Tubi TV
+          </a>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="buried alive"
+         data-year="1990"
+         data-rank="10"
+         data-genres="|Thriller|Crime|Horror|TV Movie|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="0"
+         data-any-free="0"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/xzuGrCLHjTCAHsE4u4YkXxBgA3U.jpg" alt="Buried Alive poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/37865/" target="_blank" rel="noopener">Buried Alive</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">1990</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Thriller, Crime, Horror</span>
+        </div>
+        <div class="director">dir. Frank Darabont</div>
+        
+        <div class="reason">Frank Darabont · you average 4.8★ across 2 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="apocalypse now"
+         data-year="1979"
+         data-rank="11"
+         data-genres="|Drama|War|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="2"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="1" data-svc-free="1" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/gQB8Y5RCMkv2zwzFHbUJX3kAhvA.jpg" alt="Apocalypse Now poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/28/" target="_blank" rel="noopener">Apocalypse Now</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">1979</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Drama, War</span>
+        </div>
+        <div class="director">dir. Francis Ford Coppola</div>
+        
+        <div class="reason">Francis Ford Coppola · you average 4.8★ across 2 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.paramountplus.com/search?query=Apocalypse+Now" target="_blank" rel="noopener noreferrer"
+             title="Search for “Apocalypse Now” on Paramount+ Amazon Channel">
+            <span class="tick">✓</span> Paramount+
+          </a>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://watch.plex.tv/search?query=Apocalypse+Now" target="_blank" rel="noopener noreferrer"
+             title="Search for “Apocalypse Now” on Plex">
+            <span class="tick">✓</span> Plex
+          </a>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="bram stoker&#39;s dracula"
+         data-year="1992"
+         data-rank="12"
+         data-genres="|Romance|Horror|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="1"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="1" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/wpRrdm6g8zWtJnzVqME5QwSKkn7.jpg" alt="Bram Stoker&#39;s Dracula poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/6114/" target="_blank" rel="noopener">Bram Stoker&#39;s Dracula</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">1992</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Romance, Horror</span>
+        </div>
+        <div class="director">dir. Francis Ford Coppola</div>
+        
+        <div class="reason">Francis Ford Coppola · you average 4.8★ across 2 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://tv.apple.com/search?term=Bram+Stoker%27s+Dracula" target="_blank" rel="noopener noreferrer"
+             title="Search for “Bram Stoker&#39;s Dracula” on Eros Now Select Apple TV channel">
+            <span class="tick">✓</span> Apple TV+
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="the godfather part iii"
+         data-year="1990"
+         data-rank="13"
+         data-genres="|Crime|Drama|Thriller|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="1"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="1" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/lm3pQ2QoQ16pextRsmnUbG2onES.jpg" alt="The Godfather Part III poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/242/" target="_blank" rel="noopener">The Godfather Part III</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">1990</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Crime, Drama, Thriller</span>
+        </div>
+        <div class="director">dir. Francis Ford Coppola</div>
+        
+        <div class="reason">Francis Ford Coppola · you average 4.8★ across 2 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.paramountplus.com/search?query=The+Godfather+Part+III" target="_blank" rel="noopener noreferrer"
+             title="Search for “The Godfather Part III” on Paramount+ Amazon Channel">
+            <span class="tick">✓</span> Paramount+
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="the conversation"
+         data-year="1974"
+         data-rank="14"
+         data-genres="|Crime|Drama|Mystery|"
+         data-cert="PG"
+         data-my-rating=""
+         data-free-count="1"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="1" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/dHqVBwcv1SGymOpUueRoKzcmdes.jpg" alt="The Conversation poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/592/" target="_blank" rel="noopener">The Conversation</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">1974</span>
+          <span class="cert" title="Age rating">PG</span>
+          <span>Crime, Drama, Mystery</span>
+        </div>
+        <div class="director">dir. Francis Ford Coppola</div>
+        
+        <div class="reason">Francis Ford Coppola · you average 4.8★ across 2 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://watch.plex.tv/search?query=The+Conversation" target="_blank" rel="noopener noreferrer"
+             title="Search for “The Conversation” on Plex, The Roku Channel, Tubi TV">
+            <span class="tick">✓</span> Plex / The Roku Channel / Tubi TV
+          </a>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="the outsiders"
+         data-year="1983"
+         data-rank="15"
+         data-genres="|Crime|Drama|"
+         data-cert="PG"
+         data-my-rating=""
+         data-free-count="1"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="1" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/fWoauna09D6J1HsFwSlj32L2pOd.jpg" alt="The Outsiders poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/227/" target="_blank" rel="noopener">The Outsiders</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">1983</span>
+          <span class="cert" title="Age rating">PG</span>
+          <span>Crime, Drama</span>
+        </div>
+        <div class="director">dir. Francis Ford Coppola</div>
+        
+        <div class="reason">Francis Ford Coppola · you average 4.8★ across 2 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.paramountplus.com/search?query=The+Outsiders" target="_blank" rel="noopener noreferrer"
+             title="Search for “The Outsiders” on Paramount Plus Essential, Paramount Plus Premium, Paramount+ Amazon Channel, Paramount+ Roku Premium Channel">
+            <span class="tick">✓</span> Paramount+
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="the godfather trilogy: 1901-1980"
+         data-year="1992"
+         data-rank="16"
+         data-genres="|Crime|Drama|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="0"
+         data-any-free="0"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/w9KSuRoUPyWOIoybwW7zyYoHhsF.jpg" alt="The Godfather Trilogy: 1901-1980 poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/364150/" target="_blank" rel="noopener">The Godfather Trilogy: 1901-1980</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">1992</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Crime, Drama</span>
+        </div>
+        <div class="director">dir. Francis Ford Coppola</div>
+        
+        <div class="reason">Francis Ford Coppola · you average 4.8★ across 2 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="incendies"
+         data-year="2010"
+         data-rank="17"
+         data-genres="|Drama|War|Mystery|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="0"
+         data-any-free="0"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/yH6DAQVgbyj72S66gN4WWVoTjuf.jpg" alt="Incendies poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/46738/" target="_blank" rel="noopener">Incendies</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2010</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Drama, War, Mystery</span>
+        </div>
+        <div class="director">dir. Denis Villeneuve</div>
+        
+        <div class="reason">Denis Villeneuve · you average 4.2★ across 6 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="sicario"
+         data-year="2015"
+         data-rank="18"
+         data-genres="|Action|Crime|Thriller|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="1"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="1" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/lz8vNyXeidqqOdJW9ZjnDAMb5Vr.jpg" alt="Sicario poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/273481/" target="_blank" rel="noopener">Sicario</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2015</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Action, Crime, Thriller</span>
+        </div>
+        <div class="director">dir. Denis Villeneuve</div>
+        
+        <div class="reason">Denis Villeneuve · you average 4.2★ across 6 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.max.com/search?q=Sicario" target="_blank" rel="noopener noreferrer"
+             title="Search for “Sicario” on HBO Max, HBO Max Amazon Channel">
+            <span class="tick">✓</span> HBO / Max
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="enemy"
+         data-year="2014"
+         data-rank="19"
+         data-genres="|Thriller|Mystery|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="2"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="1" data-svc-hbo="1" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/vf40tyDRKZsBmaLsYeopzfFLzLx.jpg" alt="Enemy poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/181886/" target="_blank" rel="noopener">Enemy</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2014</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Thriller, Mystery</span>
+        </div>
+        <div class="director">dir. Denis Villeneuve</div>
+        
+        <div class="reason">Denis Villeneuve · you average 4.2★ across 6 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://tv.apple.com/search?term=Enemy" target="_blank" rel="noopener noreferrer"
+             title="Search for “Enemy” on Cinemax Apple TV channel">
+            <span class="tick">✓</span> Apple TV+
+          </a>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.max.com/search?q=Enemy" target="_blank" rel="noopener noreferrer"
+             title="Search for “Enemy” on Cinemax Amazon Channel, Cinemax Apple TV channel, HBO Max, HBO Max Amazon Channel">
+            <span class="tick">✓</span> HBO / Max
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="polytechnique"
+         data-year="2009"
+         data-rank="20"
+         data-genres="|Crime|Drama|Thriller|"
+         data-cert="NR"
+         data-my-rating=""
+         data-free-count="1"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="1" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/bmIhSm9GN1BR0srtjLCEGsAxQqF.jpg" alt="Polytechnique poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/22302/" target="_blank" rel="noopener">Polytechnique</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2009</span>
+          <span class="cert" title="Age rating">NR</span>
+          <span>Crime, Drama, Thriller</span>
+        </div>
+        <div class="director">dir. Denis Villeneuve</div>
+        
+        <div class="reason">Denis Villeneuve · you average 4.2★ across 6 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://watch.plex.tv/search?query=Polytechnique" target="_blank" rel="noopener noreferrer"
+             title="Search for “Polytechnique” on Plex, Tubi TV">
+            <span class="tick">✓</span> Plex / Tubi TV
+          </a>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="august 32nd on earth"
+         data-year="1999"
+         data-rank="21"
+         data-genres="|Romance|Drama|"
+         data-cert="NR"
+         data-my-rating=""
+         data-free-count="0"
+         data-any-free="0"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/iE0XpMkBOGgqYZ2UsS6bqtjvfLG.jpg" alt="August 32nd on Earth poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/59482/" target="_blank" rel="noopener">August 32nd on Earth</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">1999</span>
+          <span class="cert" title="Age rating">NR</span>
+          <span>Romance, Drama</span>
+        </div>
+        <div class="director">dir. Denis Villeneuve</div>
+        
+        <div class="reason">Denis Villeneuve · you average 4.2★ across 6 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="maelström"
+         data-year="2000"
+         data-rank="22"
+         data-genres="|Drama|"
+         data-cert="NR"
+         data-my-rating=""
+         data-free-count="0"
+         data-any-free="0"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/knhWhSDOEPcWed5ljKcJVnXbH7.jpg" alt="Maelström poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/35650/" target="_blank" rel="noopener">Maelström</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2000</span>
+          <span class="cert" title="Age rating">NR</span>
+          <span>Drama</span>
+        </div>
+        <div class="director">dir. Denis Villeneuve</div>
+        
+        <div class="reason">Denis Villeneuve · you average 4.2★ across 6 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="reservoir dogs"
+         data-year="1992"
+         data-rank="23"
+         data-genres="|Crime|Thriller|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="1"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="1" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/xi8Iu6qyTfyZVDVy60raIOYJJmk.jpg" alt="Reservoir Dogs poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/500/" target="_blank" rel="noopener">Reservoir Dogs</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">1992</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Crime, Thriller</span>
+        </div>
+        <div class="director">dir. Quentin Tarantino</div>
+        
+        <div class="reason">Quentin Tarantino · you average 4.3★ across 3 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.amazon.com/s?k=Reservoir+Dogs&amp;i=instant-video" target="_blank" rel="noopener noreferrer"
+             title="Search for “Reservoir Dogs” on Amazon Prime Video, Amazon Prime Video with Ads">
+            <span class="tick">✓</span> Prime Video
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="kill bill: vol. 1"
+         data-year="2003"
+         data-rank="24"
+         data-genres="|Action|Crime|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="0"
+         data-any-free="0"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/v7TaX8kXMXs5yFFGR41guUDNcnB.jpg" alt="Kill Bill: Vol. 1 poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/24/" target="_blank" rel="noopener">Kill Bill: Vol. 1</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2003</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Action, Crime</span>
+        </div>
+        <div class="director">dir. Quentin Tarantino</div>
+        
+        <div class="reason">Quentin Tarantino · you average 4.3★ across 3 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="kill bill: vol. 2"
+         data-year="2004"
+         data-rank="25"
+         data-genres="|Action|Crime|Thriller|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="0"
+         data-any-free="0"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/2yhg0mZQMhDyvUQ4rG1IZ4oIA8L.jpg" alt="Kill Bill: Vol. 2 poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/393/" target="_blank" rel="noopener">Kill Bill: Vol. 2</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2004</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Action, Crime, Thriller</span>
+        </div>
+        <div class="director">dir. Quentin Tarantino</div>
+        
+        <div class="reason">Quentin Tarantino · you average 4.3★ across 3 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="the hateful eight"
+         data-year="2015"
+         data-rank="26"
+         data-genres="|Drama|Mystery|Western|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="0"
+         data-any-free="0"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/jIywvdPjia2t3eKYbjVTcwBQlG8.jpg" alt="The Hateful Eight poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/273248/" target="_blank" rel="noopener">The Hateful Eight</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2015</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Drama, Mystery, Western</span>
+        </div>
+        <div class="director">dir. Quentin Tarantino</div>
+        
+        <div class="reason">Quentin Tarantino · you average 4.3★ across 3 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="kill bill: the whole bloody affair"
+         data-year="2011"
+         data-rank="27"
+         data-genres="|Action|Crime|"
+         data-cert="NR"
+         data-my-rating=""
+         data-free-count="0"
+         data-any-free="0"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/nSOJfWJCdVFZQwXQA7RXn7FIIiY.jpg" alt="Kill Bill: The Whole Bloody Affair poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/414419/" target="_blank" rel="noopener">Kill Bill: The Whole Bloody Affair</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2011</span>
+          <span class="cert" title="Age rating">NR</span>
+          <span>Action, Crime</span>
+        </div>
+        <div class="director">dir. Quentin Tarantino</div>
+        
+        <div class="reason">Quentin Tarantino · you average 4.3★ across 3 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="once upon a time in... hollywood"
+         data-year="2019"
+         data-rank="28"
+         data-genres="|Comedy|Drama|Thriller|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="2"
+         data-any-free="1"
+         data-svc-netflix="1" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="1" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/8j58iEBw9pOXFD2L0nt0ZXeHviB.jpg" alt="Once Upon a Time in... Hollywood poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/466272/" target="_blank" rel="noopener">Once Upon a Time in... Hollywood</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2019</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Comedy, Drama, Thriller</span>
+        </div>
+        <div class="director">dir. Quentin Tarantino</div>
+        
+        <div class="reason">Quentin Tarantino · you average 4.3★ across 3 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.netflix.com/search?q=Once+Upon+a+Time+in...+Hollywood" target="_blank" rel="noopener noreferrer"
+             title="Search for “Once Upon a Time in... Hollywood” on Netflix, Netflix Standard with Ads">
+            <span class="tick">✓</span> Netflix
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://tubitv.com/search/Once+Upon+a+Time+in...+Hollywood" target="_blank" rel="noopener noreferrer"
+             title="Search for “Once Upon a Time in... Hollywood” on Tubi TV">
+            <span class="tick">✓</span> Tubi TV
+          </a>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="american made"
+         data-year="2017"
+         data-rank="29"
+         data-genres="|Comedy|Crime|Drama|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="3"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="1" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="1" data-svc-hbo="1" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/23ILgoPSO5ShKcTZOuiTVfqFAUB.jpg" alt="American Made poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/337170/" target="_blank" rel="noopener">American Made</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2017</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Comedy, Crime, Drama</span>
+        </div>
+        <div class="director">dir. Doug Liman</div>
+        
+        <div class="reason">Doug Liman · you average 4.5★ across 2 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.amazon.com/s?k=American+Made&amp;i=instant-video" target="_blank" rel="noopener noreferrer"
+             title="Search for “American Made” on Amazon Prime Video, Amazon Prime Video with Ads">
+            <span class="tick">✓</span> Prime Video
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://tv.apple.com/search?term=American+Made" target="_blank" rel="noopener noreferrer"
+             title="Search for “American Made” on Cinemax Apple TV channel">
+            <span class="tick">✓</span> Apple TV+
+          </a>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.max.com/search?q=American+Made" target="_blank" rel="noopener noreferrer"
+             title="Search for “American Made” on Cinemax Amazon Channel, Cinemax Apple TV channel, HBO Max, HBO Max Amazon Channel">
+            <span class="tick">✓</span> HBO / Max
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="road house"
+         data-year="2024"
+         data-rank="30"
+         data-genres="|Action|Thriller|Drama|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="2"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="1" data-svc-disney="0" data-svc-hulu="1" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/fDEdtS4P0gJsxHDIt8dG8TR5dx1.jpg" alt="Road House poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/359410/" target="_blank" rel="noopener">Road House</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2024</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Action, Thriller, Drama</span>
+        </div>
+        <div class="director">dir. Doug Liman</div>
+        
+        <div class="reason">Doug Liman · you average 4.5★ across 2 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.amazon.com/s?k=Road+House&amp;i=instant-video" target="_blank" rel="noopener noreferrer"
+             title="Search for “Road House” on Amazon Prime Video, Amazon Prime Video with Ads">
+            <span class="tick">✓</span> Prime Video
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.hulu.com/search?q=Road+House" target="_blank" rel="noopener noreferrer"
+             title="Search for “Road House” on Hulu">
+            <span class="tick">✓</span> Hulu
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="go"
+         data-year="1999"
+         data-rank="31"
+         data-genres="|Crime|Comedy|Thriller|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="0"
+         data-any-free="0"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/7UzD5Dmu3jqb2ls4Lnb4SYQqbYm.jpg" alt="Go poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/9430/" target="_blank" rel="noopener">Go</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">1999</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Crime, Comedy, Thriller</span>
+        </div>
+        <div class="director">dir. Doug Liman</div>
+        
+        <div class="reason">Doug Liman · you average 4.5★ across 2 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="mr. &amp; mrs. smith"
+         data-year="2005"
+         data-rank="32"
+         data-genres="|Action|Comedy|Drama|Thriller|"
+         data-cert="PG-13"
+         data-my-rating=""
+         data-free-count="2"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="1" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="1" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/kjD700RtyhveN3ZbOnSvUSne0Qj.jpg" alt="Mr. &amp; Mrs. Smith poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/787/" target="_blank" rel="noopener">Mr. &amp; Mrs. Smith</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2005</span>
+          <span class="cert" title="Age rating">PG-13</span>
+          <span>Action, Comedy, Drama</span>
+        </div>
+        <div class="director">dir. Doug Liman</div>
+        
+        <div class="reason">Doug Liman · you average 4.5★ across 2 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.amazon.com/s?k=Mr.+%26+Mrs.+Smith&amp;i=instant-video" target="_blank" rel="noopener noreferrer"
+             title="Search for “Mr. &amp; Mrs. Smith” on Amazon Prime Video, Amazon Prime Video with Ads">
+            <span class="tick">✓</span> Prime Video
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://therokuchannel.roku.com/search?q=Mr.+%26+Mrs.+Smith" target="_blank" rel="noopener noreferrer"
+             title="Search for “Mr. &amp; Mrs. Smith” on The Roku Channel">
+            <span class="tick">✓</span> The Roku Channel
+          </a>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="swingers"
+         data-year="1996"
+         data-rank="33"
+         data-genres="|Comedy|Drama|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="0"
+         data-any-free="0"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/rRjWk68kU3a2so4lgr3TKB7Y5vA.jpg" alt="Swingers poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/10218/" target="_blank" rel="noopener">Swingers</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">1996</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Comedy, Drama</span>
+        </div>
+        <div class="director">dir. Doug Liman</div>
+        
+        <div class="reason">Doug Liman · you average 4.5★ across 2 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="chaos walking"
+         data-year="2021"
+         data-rank="34"
+         data-genres="|Fantasy|Science Fiction|Adventure|"
+         data-cert="PG-13"
+         data-my-rating=""
+         data-free-count="0"
+         data-any-free="0"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/xAYGdGBGptNkisXRpmhZSry6SPF.jpg" alt="Chaos Walking poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/412656/" target="_blank" rel="noopener">Chaos Walking</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2021</span>
+          <span class="cert" title="Age rating">PG-13</span>
+          <span>Fantasy, Science Fiction, Adventure</span>
+        </div>
+        <div class="director">dir. Doug Liman</div>
+        
+        <div class="reason">Doug Liman · you average 4.5★ across 2 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="cherry"
+         data-year="2021"
+         data-rank="35"
+         data-genres="|Drama|Crime|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="1"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="1" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/pwDvkDyaHEU9V7cApQhbcSJMG1w.jpg" alt="Cherry poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/544401/" target="_blank" rel="noopener">Cherry</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2021</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Drama, Crime</span>
+        </div>
+        <div class="director">dir. Joe Russo, Anthony Russo</div>
+        
+        <div class="reason">Joe Russo · you average 4.0★ across 5 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://tv.apple.com/search?term=Cherry" target="_blank" rel="noopener noreferrer"
+             title="Search for “Cherry” on Apple TV, Apple TV Amazon Channel">
+            <span class="tick">✓</span> Apple TV+
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="avengers: doomsday"
+         data-year="2026"
+         data-rank="36"
+         data-genres="|Science Fiction|Action|Adventure|"
+         data-cert="PG-13"
+         data-my-rating=""
+         data-free-count="0"
+         data-any-free="0"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/3DSrNTHvf7Kiaz6yCqx1665pm9T.jpg" alt="Avengers: Doomsday poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/1003596/" target="_blank" rel="noopener">Avengers: Doomsday</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2026</span>
+          <span class="cert" title="Age rating">PG-13</span>
+          <span>Science Fiction, Action, Adventure</span>
+        </div>
+        <div class="director">dir. Joe Russo, Anthony Russo</div>
+        
+        <div class="reason">Joe Russo · you average 4.0★ across 5 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="the electric state"
+         data-year="2025"
+         data-rank="37"
+         data-genres="|Action|Adventure|Science Fiction|"
+         data-cert="PG-13"
+         data-my-rating=""
+         data-free-count="1"
+         data-any-free="1"
+         data-svc-netflix="1" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/tn6gDIrQMwHSivF01igLfbggmYD.jpg" alt="The Electric State poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/777443/" target="_blank" rel="noopener">The Electric State</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2025</span>
+          <span class="cert" title="Age rating">PG-13</span>
+          <span>Action, Adventure, Science Fiction</span>
+        </div>
+        <div class="director">dir. Joe Russo, Anthony Russo</div>
+        
+        <div class="reason">Joe Russo · you average 4.0★ across 5 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.netflix.com/search?q=The+Electric+State" target="_blank" rel="noopener noreferrer"
+             title="Search for “The Electric State” on Netflix, Netflix Standard with Ads">
+            <span class="tick">✓</span> Netflix
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="welcome to collinwood"
+         data-year="2002"
+         data-rank="38"
+         data-genres="|Comedy|Crime|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="0"
+         data-any-free="0"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/7XyvoOopwWwDCWOcItOQiAwm30b.jpg" alt="Welcome to Collinwood poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/9260/" target="_blank" rel="noopener">Welcome to Collinwood</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2002</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Comedy, Crime</span>
+        </div>
+        <div class="director">dir. Anthony Russo, Joe Russo</div>
+        
+        <div class="reason">Joe Russo · you average 4.0★ across 5 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="you, me and dupree"
+         data-year="2006"
+         data-rank="39"
+         data-genres="|Comedy|Romance|"
+         data-cert="PG-13"
+         data-my-rating=""
+         data-free-count="0"
+         data-any-free="0"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/rtqbg1CKR4dFdmHxmsiM3u9n71I.jpg" alt="You, Me and Dupree poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/1819/" target="_blank" rel="noopener">You, Me and Dupree</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2006</span>
+          <span class="cert" title="Age rating">PG-13</span>
+          <span>Comedy, Romance</span>
+        </div>
+        <div class="director">dir. Anthony Russo, Joe Russo</div>
+        
+        <div class="reason">Joe Russo · you average 4.0★ across 5 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="slither"
+         data-year="2006"
+         data-rank="40"
+         data-genres="|Horror|Science Fiction|Comedy|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="0"
+         data-any-free="0"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/ggFs11FF0qUajyWz7EEkVWUHBI7.jpg" alt="Slither poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/9035/" target="_blank" rel="noopener">Slither</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2006</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Horror, Science Fiction, Comedy</span>
+        </div>
+        <div class="director">dir. James Gunn</div>
+        
+        <div class="reason">James Gunn · you average 4.0★ across 5 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="super"
+         data-year="2010"
+         data-rank="41"
+         data-genres="|Comedy|Action|Drama|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="3"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="1" data-svc-hbo="0" data-svc-paramount="1" data-svc-free="1" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/jZrRMGSajZQehg8mz74A5A00L3.jpg" alt="Super poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/45132/" target="_blank" rel="noopener">Super</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2010</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Comedy, Action, Drama</span>
+        </div>
+        <div class="director">dir. James Gunn</div>
+        
+        <div class="reason">James Gunn · you average 4.0★ across 5 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://tv.apple.com/search?term=Super" target="_blank" rel="noopener noreferrer"
+             title="Search for “Super” on AMC Plus Apple TV channel">
+            <span class="tick">✓</span> Apple TV+
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.paramountplus.com/search?query=Super" target="_blank" rel="noopener noreferrer"
+             title="Search for “Super” on Paramount Plus Premium, Paramount+ Amazon Channel">
+            <span class="tick">✓</span> Paramount+
+          </a>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://watch.plex.tv/search?query=Super" target="_blank" rel="noopener noreferrer"
+             title="Search for “Super” on Plex, The Roku Channel, Tubi TV">
+            <span class="tick">✓</span> Plex / The Roku Channel / Tubi TV
+          </a>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="movie 43"
+         data-year="2013"
+         data-rank="42"
+         data-genres="|Comedy|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="1"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="1" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/uYa06GxHsCsELx9vOQ11vsT0Aa6.jpg" alt="Movie 43 poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/87818/" target="_blank" rel="noopener">Movie 43</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2013</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Comedy</span>
+        </div>
+        <div class="director">dir. Steven Brill, Steve Carr, Griffin Dunne, Elizabeth Banks, Peter Farrelly, Brett Ratner, James Duffy, Patrik Forsberg, James Gunn, Will Graham, Jonathan van Tulleken, Rusty Cundieff</div>
+        
+        <div class="reason">James Gunn · you average 4.0★ across 5 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.amazon.com/s?k=Movie+43&amp;i=instant-video" target="_blank" rel="noopener noreferrer"
+             title="Search for “Movie 43” on Amazon Prime Video, Amazon Prime Video with Ads">
+            <span class="tick">✓</span> Prime Video
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="a bug&#39;s life"
+         data-year="1998"
+         data-rank="43"
+         data-genres="|Adventure|Animation|Comedy|Family|"
+         data-cert="G"
+         data-my-rating=""
+         data-free-count="1"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="1" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/Ah3J9OJVc2CNCuH2zMydXy9fmIC.jpg" alt="A Bug&#39;s Life poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/9487/" target="_blank" rel="noopener">A Bug&#39;s Life</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">1998</span>
+          <span class="cert" title="Age rating">G</span>
+          <span>Adventure, Animation, Comedy</span>
+        </div>
+        <div class="director">dir. John Lasseter</div>
+        
+        <div class="reason">John Lasseter · you average 4.0★ across 5 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.disneyplus.com/search/A+Bug%27s+Life" target="_blank" rel="noopener noreferrer"
+             title="Search for “A Bug&#39;s Life” on Disney Plus">
+            <span class="tick">✓</span> Disney+
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="indiana jones and the last crusade"
+         data-year="1989"
+         data-rank="44"
+         data-genres="|Adventure|Action|"
+         data-cert="PG-13"
+         data-my-rating=""
+         data-free-count="2"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="1" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="1" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/sizg1AU8f8JDZX4QIgE4pjUMBvx.jpg" alt="Indiana Jones and the Last Crusade poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/89/" target="_blank" rel="noopener">Indiana Jones and the Last Crusade</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">1989</span>
+          <span class="cert" title="Age rating">PG-13</span>
+          <span>Adventure, Action</span>
+        </div>
+        <div class="director">dir. Steven Spielberg</div>
+        
+        <div class="reason">Steven Spielberg · you average 3.9★ across 8 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.amazon.com/s?k=Indiana+Jones+and+the+Last+Crusade&amp;i=instant-video" target="_blank" rel="noopener noreferrer"
+             title="Search for “Indiana Jones and the Last Crusade” on Amazon Prime Video, Amazon Prime Video with Ads">
+            <span class="tick">✓</span> Prime Video
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.paramountplus.com/search?query=Indiana+Jones+and+the+Last+Crusade" target="_blank" rel="noopener noreferrer"
+             title="Search for “Indiana Jones and the Last Crusade” on Paramount Plus Essential, Paramount Plus Premium, Paramount+ Amazon Channel, Paramount+ Roku Premium Channel">
+            <span class="tick">✓</span> Paramount+
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="ready player one"
+         data-year="2018"
+         data-rank="45"
+         data-genres="|Adventure|Action|Science Fiction|"
+         data-cert="PG-13"
+         data-my-rating=""
+         data-free-count="1"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="1" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/pU1ULUq8D3iRxl1fdX2lZIzdHuI.jpg" alt="Ready Player One poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/333339/" target="_blank" rel="noopener">Ready Player One</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2018</span>
+          <span class="cert" title="Age rating">PG-13</span>
+          <span>Adventure, Action, Science Fiction</span>
+        </div>
+        <div class="director">dir. Steven Spielberg</div>
+        
+        <div class="reason">Steven Spielberg · you average 3.9★ across 8 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.max.com/search?q=Ready+Player+One" target="_blank" rel="noopener noreferrer"
+             title="Search for “Ready Player One” on HBO Max, HBO Max Amazon Channel">
+            <span class="tick">✓</span> HBO / Max
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="e.t. the extra-terrestrial"
+         data-year="1982"
+         data-rank="46"
+         data-genres="|Adventure|Science Fiction|Family|"
+         data-cert="PG"
+         data-my-rating=""
+         data-free-count="2"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="1" data-svc-appletv="1" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/an0nD6uq6byfxXCfk6lQBzdL2J1.jpg" alt="E.T. the Extra-Terrestrial poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/601/" target="_blank" rel="noopener">E.T. the Extra-Terrestrial</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">1982</span>
+          <span class="cert" title="Age rating">PG</span>
+          <span>Adventure, Science Fiction, Family</span>
+        </div>
+        <div class="director">dir. Steven Spielberg</div>
+        
+        <div class="reason">Steven Spielberg · you average 3.9★ across 8 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.peacocktv.com/search?q=E.T.+the+Extra-Terrestrial" target="_blank" rel="noopener noreferrer"
+             title="Search for “E.T. the Extra-Terrestrial” on Peacock Premium, Peacock Premium Plus">
+            <span class="tick">✓</span> Peacock
+          </a>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://tv.apple.com/search?term=E.T.+the+Extra-Terrestrial" target="_blank" rel="noopener noreferrer"
+             title="Search for “E.T. the Extra-Terrestrial” on Starz Apple TV channel">
+            <span class="tick">✓</span> Apple TV+
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="the color purple"
+         data-year="1985"
+         data-rank="47"
+         data-genres="|Drama|"
+         data-cert="PG-13"
+         data-my-rating=""
+         data-free-count="0"
+         data-any-free="0"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/6bvxkcTAXyqxGRwo38mxw92D6Xr.jpg" alt="The Color Purple poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/873/" target="_blank" rel="noopener">The Color Purple</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">1985</span>
+          <span class="cert" title="Age rating">PG-13</span>
+          <span>Drama</span>
+        </div>
+        <div class="director">dir. Steven Spielberg</div>
+        
+        <div class="reason">Steven Spielberg · you average 3.9★ across 8 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="the fabelmans"
+         data-year="2022"
+         data-rank="48"
+         data-genres="|Drama|"
+         data-cert="PG-13"
+         data-my-rating=""
+         data-free-count="1"
+         data-any-free="1"
+         data-svc-netflix="1" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/h7llKkqkkJtJrTOaDLuVeUYDQ7I.jpg" alt="The Fabelmans poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/804095/" target="_blank" rel="noopener">The Fabelmans</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2022</span>
+          <span class="cert" title="Age rating">PG-13</span>
+          <span>Drama</span>
+        </div>
+        <div class="director">dir. Steven Spielberg</div>
+        
+        <div class="reason">Steven Spielberg · you average 3.9★ across 8 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.netflix.com/search?q=The+Fabelmans" target="_blank" rel="noopener noreferrer"
+             title="Search for “The Fabelmans” on Netflix, Netflix Standard with Ads">
+            <span class="tick">✓</span> Netflix
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="close encounters of the third kind"
+         data-year="1977"
+         data-rank="49"
+         data-genres="|Science Fiction|Drama|"
+         data-cert="PG"
+         data-my-rating=""
+         data-free-count="1"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="1" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/dTWvLWur0XM7YezSTSoZxZ7gDfM.jpg" alt="Close Encounters of the Third Kind poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/840/" target="_blank" rel="noopener">Close Encounters of the Third Kind</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">1977</span>
+          <span class="cert" title="Age rating">PG</span>
+          <span>Science Fiction, Drama</span>
+        </div>
+        <div class="director">dir. Steven Spielberg</div>
+        
+        <div class="reason">Steven Spielberg · you average 3.9★ across 8 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://tubitv.com/search/Close+Encounters+of+the+Third+Kind" target="_blank" rel="noopener noreferrer"
+             title="Search for “Close Encounters of the Third Kind” on Tubi TV">
+            <span class="tick">✓</span> Tubi TV
+          </a>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="babylon"
+         data-year="2022"
+         data-rank="50"
+         data-genres="|Drama|Comedy|"
+         data-cert="R"
+         data-my-rating=""
+         data-free-count="2"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="1" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="1" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/wjOHjWCUE0YzDiEzKv8AfqHj3ir.jpg" alt="Babylon poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/615777/" target="_blank" rel="noopener">Babylon</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2022</span>
+          <span class="cert" title="Age rating">R</span>
+          <span>Drama, Comedy</span>
+        </div>
+        <div class="director">dir. Damien Chazelle</div>
+        
+        <div class="reason">Damien Chazelle · you average 4.0★ across 3 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.hulu.com/search?q=Babylon" target="_blank" rel="noopener noreferrer"
+             title="Search for “Babylon” on Hulu">
+            <span class="tick">✓</span> Hulu
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.paramountplus.com/search?query=Babylon" target="_blank" rel="noopener noreferrer"
+             title="Search for “Babylon” on Paramount Plus Essential, Paramount Plus Premium, Paramount+ Amazon Channel, Paramount+ Roku Premium Channel">
+            <span class="tick">✓</span> Paramount+
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="the iron giant"
+         data-year="1999"
+         data-rank="51"
+         data-genres="|Animation|Drama|Family|Science Fiction|Adventure|"
+         data-cert="PG"
+         data-my-rating=""
+         data-free-count="1"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="1" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/k1Cv5CHJvqGWK1xJDUJz8DojFEy.jpg" alt="The Iron Giant poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/10386/" target="_blank" rel="noopener">The Iron Giant</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">1999</span>
+          <span class="cert" title="Age rating">PG</span>
+          <span>Animation, Drama, Family</span>
+        </div>
+        <div class="director">dir. Brad Bird</div>
+        
+        <div class="reason">Brad Bird · you average 4.0★ across 3 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.max.com/search?q=The+Iron+Giant" target="_blank" rel="noopener noreferrer"
+             title="Search for “The Iron Giant” on HBO Max, HBO Max Amazon Channel">
+            <span class="tick">✓</span> HBO / Max
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="mission: impossible - ghost protocol"
+         data-year="2011"
+         data-rank="52"
+         data-genres="|Action|Thriller|Adventure|"
+         data-cert="PG-13"
+         data-my-rating=""
+         data-free-count="1"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="1" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/eRZTGx7GsiKqPch96k27LK005ZL.jpg" alt="Mission: Impossible - Ghost Protocol poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/56292/" target="_blank" rel="noopener">Mission: Impossible - Ghost Protocol</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2011</span>
+          <span class="cert" title="Age rating">PG-13</span>
+          <span>Action, Thriller, Adventure</span>
+        </div>
+        <div class="director">dir. Brad Bird</div>
+        
+        <div class="reason">Brad Bird · you average 4.0★ across 3 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.paramountplus.com/search?query=Mission%3A+Impossible+-+Ghost+Protocol" target="_blank" rel="noopener noreferrer"
+             title="Search for “Mission: Impossible - Ghost Protocol” on Paramount Plus Essential, Paramount Plus Premium, Paramount+ Amazon Channel, Paramount+ Roku Premium Channel">
+            <span class="tick">✓</span> Paramount+
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="ray gunn"
+         data-year="2026"
+         data-rank="53"
+         data-genres="|Animation|Science Fiction|Crime|Mystery|"
+         data-cert="PG"
+         data-my-rating=""
+         data-free-count="1"
+         data-any-free="1"
+         data-svc-netflix="1" data-svc-prime="0" data-svc-disney="0" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/rpP29aOKpHy1FhX8OZQdUICEs2j.jpg" alt="Ray Gunn poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/940009/" target="_blank" rel="noopener">Ray Gunn</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2026</span>
+          <span class="cert" title="Age rating">PG</span>
+          <span>Animation, Science Fiction, Crime</span>
+        </div>
+        <div class="director">dir. Brad Bird</div>
+        
+        <div class="reason">Brad Bird · you average 4.0★ across 3 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.netflix.com/search?q=Ray+Gunn" target="_blank" rel="noopener noreferrer"
+             title="Search for “Ray Gunn” on Netflix, Netflix Standard with Ads">
+            <span class="tick">✓</span> Netflix
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Disney+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+    <div class="card"
+         data-title="tomorrowland"
+         data-year="2015"
+         data-rank="54"
+         data-genres="|Adventure|Family|Mystery|Science Fiction|"
+         data-cert="PG"
+         data-my-rating=""
+         data-free-count="1"
+         data-any-free="1"
+         data-svc-netflix="0" data-svc-prime="0" data-svc-disney="1" data-svc-hulu="0" data-svc-peacock="0" data-svc-appletv="0" data-svc-hbo="0" data-svc-paramount="0" data-svc-free="0" >
+      <div class="poster-wrap">
+        
+        <img src="https://image.tmdb.org/t/p/w200/kziYpr5Nfw60P0My8aj1sgCEqed.jpg" alt="Tomorrowland poster" loading="lazy">
+        
+      </div>
+      <div class="card-body">
+        <div class="film-title">
+          <a href="https://letterboxd.com/tmdb/158852/" target="_blank" rel="noopener">Tomorrowland</a>
+        </div>
+        <div class="film-meta">
+          <span class="film-year">2015</span>
+          <span class="cert" title="Age rating">PG</span>
+          <span>Adventure, Family, Mystery</span>
+        </div>
+        <div class="director">dir. Brad Bird</div>
+        
+        <div class="reason">Brad Bird · you average 4.0★ across 3 films</div>
+        <div class="badges">
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Netflix</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Prime Video</span>
+          
+          
+          
+          
+          
+          
+          <a class="badge on" href="https://www.disneyplus.com/search/Tomorrowland" target="_blank" rel="noopener noreferrer"
+             title="Search for “Tomorrowland” on Disney Plus">
+            <span class="tick">✓</span> Disney+
+          </a>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Hulu</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Peacock</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Apple TV+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">HBO / Max</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Paramount+</span>
+          
+          
+          
+          
+          
+          
+          <span class="badge" title="Not available">Free (ads)</span>
+          
+          
+        </div>
+      </div>
+    </div>
+    
+  </div>
+  <p class="no-results" id="no-results" style="display:none;">No films match the current filters.</p>
+</main>
+
+<footer>
+  <p>
+    Streaming availability data provided by JustWatch, via
+    <a href="https://www.themoviedb.org/" target="_blank" rel="noopener">The Movie Database (TMDB)</a>.
+    Film list from <a href="https://letterboxd.com/owieguy/#recs-directors" target="_blank" rel="noopener">Letterboxd</a>.
+    Only subscription-included / free / ad-supported availability is shown — rent &amp; buy options are ignored.
+    Click a green badge to search for that film on that service (best-effort — TMDB doesn't expose a direct per-title link, so this opens the service's own search results).
+    
+  </p>
+</footer>
+
+<script>
+(function () {
+  const grid = document.getElementById('grid');
+  const cards = Array.from(grid.querySelectorAll('.card'));
+  const search = document.getElementById('search');
+  const sortSelect = document.getElementById('sort');
+  const freeOnlyChip = document.getElementById('free-only-chip');
+  const svcChips = Array.from(document.querySelectorAll('.svc-chip'));
+  const countLine = document.getElementById('count-line');
+  const noResults = document.getElementById('no-results');
+  const tableToggle = document.getElementById('table-toggle');
+  const chartTable = document.getElementById('chart-table');
+  const genreFilter = document.getElementById('genre-filter');
+  const certFilter = document.getElementById('cert-filter');
+  const starsFilter = document.getElementById('stars-filter');
+  const clearFilters = document.getElementById('clear-filters');
+  const breakdownRows = Array.from(document.querySelectorAll('.breakdowns .bar-row'));
+
+  // data-svc-netflix -> dataset key "svcNetflix"
+  function svcDatasetKey(serviceKey) {
+    return 'svc' + serviceKey.charAt(0).toUpperCase() + serviceKey.slice(1);
+  }
+
+  function activeServiceKeys() {
+    return svcChips.filter(c => c.dataset.active === '1').map(c => c.dataset.service);
+  }
+
+  function applyFilters() {
+    const q = search.value.trim().toLowerCase();
+    const freeOnly = freeOnlyChip.dataset.active === '1';
+    const wanted = activeServiceKeys();
+    const genre = genreFilter.value;
+    const cert = certFilter.value;
+    const stars = starsFilter ? starsFilter.value : '';
+    let shown = 0;
+
+    cards.forEach(card => {
+      const matchesSearch = !q || card.dataset.title.includes(q);
+      const matchesFree = !freeOnly || card.dataset.anyFree === '1';
+      const matchesServices = wanted.every(s => card.dataset[svcDatasetKey(s)] === '1');
+      const matchesGenre = !genre || card.dataset.genres.includes('|' + genre + '|');
+      const matchesCert = !cert || card.dataset.cert === cert;
+      const mine = card.dataset.myRating;
+      const matchesStars = !stars
+        || (stars === 'rated' && mine !== '')
+        || (stars === 'unrated' && mine === '')
+        || (stars !== 'rated' && stars !== 'unrated' && mine !== '' && parseFloat(mine) >= parseFloat(stars));
+      const visible = matchesSearch && matchesFree && matchesServices && matchesGenre && matchesCert && matchesStars;
+      card.classList.toggle('hidden', !visible);
+      if (visible) shown++;
+    });
+
+    countLine.textContent = shown + ' of ' + cards.length + ' films shown';
+    noResults.style.display = shown === 0 ? 'block' : 'none';
+
+    // Highlight the breakdown bar matching each active filter.
+    breakdownRows.forEach(row => {
+      const active = row.dataset.filter === 'genre' ? genre : cert;
+      row.classList.toggle('selected', !!active && row.dataset.value === active);
+      row.classList.toggle('dimmed', !!active && row.dataset.value !== active);
+    });
+    clearFilters.hidden = !(q || freeOnly || wanted.length || genre || cert || stars);
+  }
+
+  function applySort() {
+    const mode = sortSelect.value;
+    const sorted = cards.slice().sort((a, b) => {
+      if (mode === 'year-desc') return (b.dataset.year|0) - (a.dataset.year|0);
+      if (mode === 'year-asc') return (a.dataset.year|0) - (b.dataset.year|0);
+      if (mode === 'most-free') return (b.dataset.freeCount|0) - (a.dataset.freeCount|0);
+      if (mode === 'recommended' || mode === 'list') return (a.dataset.rank|0) - (b.dataset.rank|0);
+      if (mode === 'my-rating') {
+        const ra = a.dataset.myRating === '' ? -1 : parseFloat(a.dataset.myRating);
+        const rb = b.dataset.myRating === '' ? -1 : parseFloat(b.dataset.myRating);
+        return (rb - ra) || a.dataset.title.localeCompare(b.dataset.title);
+      }
+      return a.dataset.title.localeCompare(b.dataset.title);
+    });
+    sorted.forEach(card => grid.appendChild(card));
+  }
+
+  search.addEventListener('input', applyFilters);
+  [genreFilter, certFilter, starsFilter].forEach(el => el && el.addEventListener('change', applyFilters));
+  breakdownRows.forEach(row => {
+    const select = row.dataset.filter === 'genre' ? genreFilter : certFilter;
+    const toggle = () => {
+      select.value = select.value === row.dataset.value ? '' : row.dataset.value;
+      applyFilters();
+      document.querySelector('.controls').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    row.addEventListener('click', toggle);
+    row.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+  });
+  clearFilters.addEventListener('click', () => {
+    search.value = '';
+    [genreFilter, certFilter, starsFilter].forEach(el => { if (el) el.value = ''; });
+    [freeOnlyChip, ...svcChips].forEach(c => { c.dataset.active = '0'; c.classList.remove('active'); });
+    applyFilters();
+  });
+  document.querySelectorAll('.bd-toggle').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const table = document.getElementById(btn.dataset.table);
+      const shown = table.classList.toggle('shown');
+      btn.setAttribute('aria-expanded', String(shown));
+      btn.textContent = shown ? 'Hide table ▴' : 'View as table ▾';
+    });
+  });
+  sortSelect.addEventListener('change', applySort);
+  freeOnlyChip.addEventListener('click', () => {
+    freeOnlyChip.dataset.active = freeOnlyChip.dataset.active === '1' ? '0' : '1';
+    freeOnlyChip.classList.toggle('active');
+    applyFilters();
+  });
+  svcChips.forEach(chip => {
+    chip.addEventListener('click', () => {
+      chip.dataset.active = chip.dataset.active === '1' ? '0' : '1';
+      chip.classList.toggle('active');
+      applyFilters();
+    });
+  });
+  tableToggle.addEventListener('click', () => {
+    const shown = chartTable.classList.toggle('shown');
+    tableToggle.setAttribute('aria-expanded', String(shown));
+    tableToggle.textContent = shown ? 'Hide table ▴' : 'View as table ▾';
+  });
+
+  sortSelect.value = sortSelect.dataset.default;
+  if (!sortSelect.value) sortSelect.value = 'title';
+  applySort();
+  applyFilters();
+})();
+</script>
+</body>
+</html>

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Free to watch — your lists</title>
+<title>Free to watch — your lists &amp; recommendations</title>
 <style>
   :root {
     color-scheme: light dark;
@@ -55,6 +55,8 @@
   .list-arrow { color: var(--series-1); font-size: 0.85rem; white-space: nowrap; }
   .list-stats { color: var(--text-secondary); font-size: 0.85rem; margin-top: 0.4rem; }
   .list-stats strong { color: var(--status-good); }
+  .list-desc { color: var(--text-muted); font-size: 0.82rem; margin-top: 0.25rem; }
+  .section-title { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin: 0.75rem 0 -0.25rem; font-weight: 700; }
   .empty {
     color: var(--text-muted);
     font-size: 0.9rem;
@@ -89,7 +91,7 @@
 <body>
 <header>
   <h1>Free to watch</h1>
-  <p class="subtitle">3 lists tracked · generated 2026-12-22 15:34 UTC</p>
+  <p class="subtitle">6 pages · every page breaks down by genre and age rating · generated 2026-12-26 09:19 EST</p>
   
   <p class="refresh-line">
     <a class="refresh-button" href="https://github.com/owieguy/letterboxd/actions/workflows/update.yml" target="_blank" rel="noopener">🔄 Refresh all lists</a>
@@ -100,35 +102,77 @@
 
 <main>
   
+  <h2 class="section-title">From your ratings</h2>
+  
+  <a class="list-card" href="owieguy-s-ratings.html">
+    <div class="list-card-top">
+      <div class="list-title">owieguy&#39;s ratings</div>
+      <div class="list-arrow">View →</div>
+    </div>
+    <div class="list-desc">Every film you&#39;ve rated · average 3.47★</div>
+    <div class="list-stats">
+      <strong>335</strong> of 394 films free somewhere in US · 9 unmatched
+    </div>
+  </a>
+  
+  <a class="list-card" href="recommended-for-you-based-on-directors.html">
+    <div class="list-card-top">
+      <div class="list-title">Recommended for you — based on directors</div>
+      <div class="list-arrow">View →</div>
+    </div>
+    <div class="list-desc">Unseen films from the directors you rate highest · Pete Docter, …</div>
+    <div class="list-stats">
+      <strong>33</strong> of 55 films free somewhere in US
+    </div>
+  </a>
+  
+  <a class="list-card" href="recommended-for-you-based-on-other-users.html">
+    <div class="list-card-top">
+      <div class="list-title">Recommended for you — based on other users</div>
+      <div class="list-arrow">View →</div>
+    </div>
+    <div class="list-desc">What people who liked your favourites also liked</div>
+    <div class="list-stats">
+      <strong>54</strong> of 75 films free somewhere in US
+    </div>
+  </a>
+  
+  
+  <h2 class="section-title">Lists</h2>
+  
   <a class="list-card" href="letterboxd-s-top-500-films.html">
     <div class="list-card-top">
       <div class="list-title">Letterboxd&#39;s Top 500 Films</div>
-      <div class="list-arrow">View list →</div>
+      <div class="list-arrow">View →</div>
     </div>
+    
     <div class="list-stats">
-      <strong>274</strong> of 500 films free somewhere in US
+      <strong>279</strong> of 500 films free somewhere in US
     </div>
   </a>
   
   <a class="list-card" href="watch-on-my-own.html">
     <div class="list-card-top">
       <div class="list-title">Watch On My Own</div>
-      <div class="list-arrow">View list →</div>
+      <div class="list-arrow">View →</div>
     </div>
+    
     <div class="list-stats">
-      <strong>19</strong> of 29 films free somewhere in US
+      <strong>21</strong> of 31 films free somewhere in US
     </div>
   </a>
   
   <a class="list-card" href="watch-with-ash.html">
     <div class="list-card-top">
       <div class="list-title">Watch with Ash</div>
-      <div class="list-arrow">View list →</div>
+      <div class="list-arrow">View →</div>
     </div>
+    
     <div class="list-stats">
       <strong>53</strong> of 71 films free somewhere in US · 2 unmatched
     </div>
   </a>
+  
   
 </main>
 
